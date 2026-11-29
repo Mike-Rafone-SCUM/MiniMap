@@ -617,6 +617,33 @@ static class InputVoiceTests {
         }
     }
 
+    static void TestSettingsVersionSaveWithoutSidecar(string testRoot) {
+        string profile=Path.Combine(testRoot,"settings-version-sidecar");Directory.CreateDirectory(profile);
+        string settings=Path.Combine(profile,"settings.ini"),sidecar=settings+".version";
+        File.WriteAllText(settings,"Welcomed=True"+Environment.NewLine);
+        using(var bitmap=new Bitmap(32,32))bitmap.Save(Path.Combine(profile,"map.png"));
+        // Make the legacy sidecar unwritable while keeping the primary file writable.
+        Directory.CreateDirectory(sidecar);
+        using(var window=new MapWindow(profile,true)) {
+            Check(Field<bool>(window,"updateResetPending"),"Legacy settings without a readable version still require an update decision");
+            try {
+                SetField(window,"diagnosticMode",false);
+                Check((bool)Invoke(window,"SaveSettings"),"A sidecar write failure cannot turn a committed settings save into a failure");
+            } finally { SetField(window,"diagnosticMode",true); }
+            Check(File.ReadAllLines(settings).Contains("SettingsVersion="+MapWindow.VersionString),
+                "The atomically saved settings file carries its own version");
+        }
+        using(var reopened=new MapWindow(profile,true)) {
+            Check(!Field<bool>(reopened,"updateResetPending"),
+                "A matching embedded version loads without the legacy sidecar");
+        }
+        File.WriteAllText(settings,File.ReadAllText(settings).Replace("SettingsVersion="+MapWindow.VersionString,"SettingsVersion=0.0.0"));
+        using(var outdated=new MapWindow(profile,true)) {
+            Check(Field<bool>(outdated,"updateResetPending"),
+                "A stale embedded version still requests the normal update decision");
+        }
+    }
+
     static void TestDiagnosticProfileIsolation() {
         const string firstSession="A19D1DA597A848C7B47D56C19AC2F1F3";
         const string secondSession="16b57db03d6343b7898e9ea4b23b6da5";
@@ -775,7 +802,7 @@ static class InputVoiceTests {
         string profile=Path.Combine(testRoot,"controls");Directory.CreateDirectory(profile);
         string settings=Path.Combine(profile,"settings.ini");File.WriteAllText(settings,"Welcomed=True");
         using(var bitmap=new Bitmap(32,32)) bitmap.Save(Path.Combine(profile,"map.png"));
-        var configured=new AppControlBindings();int[] scans={0x3B,0x3C,0x3D,0x3E,0x3F,0x40,0x41,0x42,0x43,0x44,0x57,0x58,0x64,0x65,0x66,0x67};
+        var configured=new AppControlBindings();int[] scans={0x3B,0x3C,0x3D,0x3E,0x3F,0x40,0x41,0x42,0x43,0x44,0x57,0x58,0x64,0x65,0x66,0x67,0x68};
         for(int i=0;i<AppControlBindings.AllActions.Length;i++) configured.Set(AppControlBindings.AllActions[i],0x70+i,scans[i]);
         using(var window=new MapWindow(profile)) {
             foreach(var action in AppControlBindings.AllActions) {
@@ -1365,6 +1392,7 @@ static class InputVoiceTests {
             TestMapTeleportSubmission(root);
             TestFullMapAdminControls(root);
             TestPersistedAdminDismissal(root);
+            TestSettingsVersionSaveWithoutSidecar(root);
             string packs=Path.Combine(root,"voice-navigation"); VoicePacks.InstallBundled(packs);
             Check(VoicePacks.Discover(packs).SequenceEqual(VoicePacks.BundledNames.OrderBy(name=>name,StringComparer.CurrentCultureIgnoreCase)),"All bundled voices install their required clips and are discovered");
             Check(VoicePacks.Compose(VoicePacks.FinnishName,new[]{VoicePacks.Clips[10],VoicePacks.Clips[0],VoicePacks.Clips[5]}).SequenceEqual(new[]{VoicePacks.Clips[0],VoicePacks.Clips[5]})

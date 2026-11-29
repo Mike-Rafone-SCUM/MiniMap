@@ -34,7 +34,7 @@ SetupMoreOptions|Więcej opcji
 SetupAppearanceHelp|Wybierz kształt, rozmiar i widoczność mapy. Sprawdź podgląd. Możesz zachować obecne ustawienia.
 SetupMapHelp|Wybierz, co ma być na mapie. Dodatkowe kolory i etykiety znajdziesz w Więcej opcji.
 SetupTrackingHelp|Wybierz, czy mapa ma automatycznie zmieniać przybliżenie podczas ruchu. Możesz zachować obecne ustawienia.
-SetupSharingHelp|Grasz sam? Wybierz Gotowe. Udostępnianie jest opcjonalne; połącz się przez Prywatne pozycje.
+SetupSharingHelp|Grasz sam? Wybierz Gotowe. Udostępnianie jest opcjonalne; połącz się przez Squad GPS.
 GuideSwitchApps|Użyj Alt+Tab, aby przejść do SCUM i wrócić. Zaznaczenia w tym oknie pozostaną.
 GuideChecklistIntro|Zaznacz każdy wiersz po przeczytaniu i wykonaniu. Potem wybierz Dalej.
 GuideHaveNumpad|Mam klawiaturę numeryczną
@@ -124,7 +124,7 @@ PrivateGroupHelp|Utwórz grupę i udostępnij kod prywatnie albo wklej kod i po�
 PrivatePositionJoin|Dołącz do grupy
 PrivatePositionHost|Utwórz grupę
 RotateMinimap|Obracaj mapę wraz ze mną
-PrivatePositions|Prywatne pozycje
+PrivatePositions|Squad GPS
 PrivatePositionName|Twoja nazwa
 PrivatePositionFolder|Wybierz prywatny folder współdzielony
 PrivatePositionKey|Klucz grupy

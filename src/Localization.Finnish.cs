@@ -36,7 +36,7 @@ SetupMoreOptions|Lisäasetukset
 SetupAppearanceHelp|Valitse kartan muoto, koko ja näkyvyys. Tarkkaile esikatselua. Voit myös säilyttää nykyiset asetukset.
 SetupMapHelp|Valitse kartalla näytettävät kohteet. Lisää väri- ja nimikeasetuksia on kohdassa Lisäasetukset.
 SetupTrackingHelp|Valitse, lähentyykö ja loitontuuko kartta automaattisesti liikkuessasi. Voit myös säilyttää nykyiset asetukset.
-SetupSharingHelp|Pelaatko yksin? Valitse Valmis. Jakaminen kavereiden kanssa on vapaaehtoista. Muodosta yhteys kohdasta Yksityinen sijainninjako.
+SetupSharingHelp|Pelaatko yksin? Valitse Valmis. Jakaminen kavereiden kanssa on vapaaehtoista. Muodosta yhteys kohdasta Squad GPS.
 GuideSwitchApps|Vaihda SCUMin ja tämän oppaan välillä painamalla Alt+Tab. Valintamerkit säilyvät.
 GuideChecklistIntro|Merkitse kukin kohta, kun olet ymmärtänyt sen. Etene ylhäältä alas.
 GuideHaveNumpad|Näppäimistössäni on numeronäppäimistö
@@ -129,7 +129,7 @@ PrivatePositionAddress|Isännän osoite / IP
 PrivatePositionJoin|Liity ryhmään
 PrivatePositionHost|Isännöi ryhmää
 RotateMinimap|Kierrä karttaa kääntyessäni
-PrivatePositions|Yksityinen sijainninjako
+PrivatePositions|Squad GPS
 PrivatePositionName|Nimesi
 PrivatePositionFolder|Valitse yksityinen jaettu kansio
 PrivatePositionKey|Ryhmäavain

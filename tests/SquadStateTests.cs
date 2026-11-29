@@ -30,6 +30,23 @@ class SquadStateTests {
             var preset=new MapPreset { Name="Looting",Map="default",Categories="v2;1,4",ZoneLayers="Hidden",Zones="key",Grid=true,Waypoints=true,History=false,Labels=true,ShowZones=true,Poi=true,Rotate=true,Cluster=false,Opacity=73,Zoom=4,TacticalOpacity=63,TacticalZoom=3 };
             MapPresetFile.Save(file,new[]{preset});var loaded=MapPresetFile.Load(file).Single();Check(loaded.Name==preset.Name&&loaded.Categories==preset.Categories&&loaded.Opacity==73&&loaded.Zoom==4&&loaded.TacticalOpacity==63&&loaded.TacticalZoom==3&&loaded.Rotate&&!loaded.Cluster,"Map preset persists categories, layers and both map view settings");
             preset.Opacity=92;MapPresetFile.Save(file,new[]{preset});Check(MapPresetFile.Load(file).Single().Opacity==92,"Saving replaces an existing preset file atomically");
+            byte[] saved=File.ReadAllBytes(file);
+            foreach(float invalid in new[]{float.NaN,float.PositiveInfinity,float.NegativeInfinity,0f,101f}) {
+                preset.Zoom=invalid;bool invalidRejected=false;try { MapPresetFile.Save(file,new[]{preset}); }catch(InvalidDataException) { invalidRejected=true; }
+                Check(invalidRejected&&File.ReadAllBytes(file).SequenceEqual(saved),"Invalid preset zoom preserves the saved file: "+invalid);
+            }
+            preset.Zoom=4;preset.TacticalZoom=float.NaN;bool tacticalRejected=false;
+            try { MapPresetFile.Save(file,new[]{preset}); }catch(InvalidDataException) { tacticalRejected=true; }
+            Check(tacticalRejected&&File.ReadAllBytes(file).SequenceEqual(saved),"Invalid tactical zoom cannot replace readable presets");preset.TacticalZoom=3;
+            // Multibyte labels must be bounded by encoded bytes, not characters.
+            preset.Zones=new string('\u754c',100000);bool oversizedRejected=false;
+            try { MapPresetFile.Save(file,new[]{preset}); }catch(InvalidDataException) { oversizedRejected=true; }
+            Check(oversizedRejected&&File.ReadAllBytes(file).SequenceEqual(saved)&&MapPresetFile.Load(file).Single().Zones=="key","Oversized preset data preserves the previous readable preferences");
+            Check(Directory.GetFiles(folder,"*.tmp").Length==0,"Rejected oversized save removes its temporary file");preset.Zones="key";
+            bool lockedRejected=false;using(var locked=new FileStream(file,FileMode.Open,FileAccess.Read,FileShare.Read)) {
+                try { MapPresetFile.Save(file,new[]{preset}); }catch(IOException) { lockedRejected=true; }
+            }
+            Check(lockedRejected&&File.ReadAllBytes(file).SequenceEqual(saved)&&Directory.GetFiles(folder,"*.tmp").Length==0,"Failed atomic replacement preserves saved bytes and cleans temporary files");
             File.WriteAllBytes(file,new byte[]{1,2,3});bool rejected=false;try { MapPresetFile.Load(file); }catch(IOException) { rejected=true; }Check(rejected,"Truncated presets fail closed");
         }finally { foreach(string item in Directory.GetFiles(folder))File.Delete(item);Directory.Delete(folder); }
     }

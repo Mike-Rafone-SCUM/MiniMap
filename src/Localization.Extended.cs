@@ -26,7 +26,7 @@ namespace ScumMiniMap {
             { "SetupAppearanceHelp", "Escolha a forma, o tamanho e a visibilidade do mapa. Veja a pré-visualização. Pode manter as definições atuais." },
             { "SetupMapHelp", "Escolha o que aparece no mapa. Cores e etiquetas adicionais estão em Mais opções." },
             { "SetupTrackingHelp", "Escolha se o mapa ajusta o zoom automaticamente ao mover-se. Pode manter as definições atuais." },
-            { "SetupSharingHelp", "Joga sozinho? Selecione Concluído. A partilha é opcional; use Posições privadas para estabelecer ligação." },
+            { "SetupSharingHelp", "Joga sozinho? Selecione Concluído. A partilha é opcional; use Squad GPS para estabelecer ligação." },
 
 
 
@@ -141,7 +141,7 @@ namespace ScumMiniMap {
             { "PrivatePositionJoin", "Entrar no grupo" },
             { "PrivatePositionHost", "Alojar grupo" },
             { "RotateMinimap", "Rodar o mapa quando eu viro" },
-            { "PrivatePositions", "Posições privadas" },
+            { "PrivatePositions", "Squad GPS" },
             { "PrivatePositionName", "O seu nome" },
             { "PrivatePositionFolder", "Escolher pasta partilhada privada" },
             { "PrivatePositionKey", "Chave do grupo" },

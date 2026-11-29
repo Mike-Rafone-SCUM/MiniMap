@@ -6,6 +6,40 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [Unreleased]
+
+## [2.3.29] - 2026-11-29
+
+- Simplified setup to one required tracking-key confirmation, with appearance and feature setup available as an optional continuation.
+
+- Removed gamepad input and its setup path.
+- Renamed the location sharing feature to Squad GPS. The host setup asks for the squad name and leader name before creating an invite.
+
+## [2.3.28] - 2026-11-16
+
+- Controller shortcuts now accept a single button as well as multi-button combinations. D-pad up is the new map default; the old default map/zoom pair migrates when it does not conflict with other saved bindings.
+- D-pad up opens and closes the linked tactical overlay without injecting a second SCUM map-key press. Sidebar scrolling remains available on D-pad left/right. Synthetic controller and packaged UI checks cover the new default, migration, conflicts and close behavior.
+
+## [2.3.27] - 2026-11-16
+
+- Native XInput map shortcut now opens SCUM's configured map and the actual MiniMap tactical overlay together. A visible right-stick cursor can activate map controls and sidebar buttons, including Settings; left stick pans and B closes the linked map. Other controls include waypoints, context menu, zoom, follow, Routes and sidebar scrolling.
+- Linked controller state is cleared on tactical close, setup entry, focus loss and shutdown. Packaged synthetic UI tests cover cursor visibility, movement, button activation and closing. Real-controller and live SCUM acceptance remain pending.
+
+## [2.3.26] - 2026-11-16
+
+- Coordinate capture now checks the clipboard sequence again after reading and defers processing when it detects a concurrent clipboard replacement. This reduces false copy responses and duplicate position updates.
+- Settings now records the application version in the atomically replaced settings file. Existing profiles still read the legacy `.version` sidecar; a sidecar write failure no longer reports that an already committed settings save failed.
+- Polished controller navigation throughout all five setup pages: ordered Up/Down focus, Left/Right value adjustment, cyan focus outlines and automatic scrolling, Back/Next shoulder shortcuts, and persistent controller hints. B returns a page or closes an open dropdown. Native and keyboard-mapped input share this navigation with duplicate-press protection. Back, page-rail and language changes now retain invalid numeric edits until corrected.
+- Added a Steam Input map-mode prototype: F10 opens a keyboard-driven controller map and F11 closes it on release. A player-configured SCUM action set can use the same physical map button to enter/leave this mode; native XInput polling and HidHide capture are bypassed while it is open. The prototype needs live Steam/SCUM acceptance and does not change Steam layouts automatically.
+- First-time setup now offers three input paths: number pad, no number pad/different key, and controller. Controller users can configure their buttons and optional isolation inside the guide; automatic tracking retains its matching SCUM/MiniMap Copy Location key requirement and the five-page, six-acknowledgement completion rules.
+- Added optional HidHide integration to claim a selected gamepad while a MiniMap tool has focus. A separate verified-parent helper manages temporary device hiding, releases it after focus loss/exit, and keeps durable recovery records. Existing HidHide lists are preserved; conflicting/inverse configurations fail closed. The driver is installed separately. Real-driver, Xbox and Steam Input acceptance remains pending.
+- Added opt-in Xbox/XInput controller controls in WPF Settings > Shortcuts, with saved button combinations, conflict checking, controller-slot selection and reconnect/focus release protection.
+- Added a focused controller map browser with stick pan/pointer control, shoulder zoom, zone selection and visibility, destinations and ordered route stops. WPF dialogs support controller focus/selection; text entry still requires a keyboard. Without optional HidHide isolation, input is shared with SCUM; Steam Input visibility and real-game behaviour require hardware acceptance.
+- Validate map presets and their encoded size before replacing saved preferences. Invalid values, oversized zone selections and failed replacements retain the previous file; temporary save files are unique and cleaned up on failure.
+- Keep destination search usable when pasted text contains malformed Unicode, while preserving accent-insensitive matching.
+- Keep legacy Settings open if Done cannot save, allowing a retry without dismissing the editor.
+- Tidy coordinate-parser spacing and update the source-bundle development guide and current language count.
+
 ## [2.3.25] - 2026-10-24
 
 ### Lithuanian and Swahili
@@ -116,6 +150,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - Fix destination partial-edge optimization, shorter alternatives on the same edge and direction selection on closed splines.
 
 ## [Unreleased]
+
+- Removed gamepad input and its setup path.
+- Renamed the location sharing feature to Squad GPS. The host setup asks for the squad name and leader name before creating an invite.
 
 - Retain Test-only solid/transparent launchers for renderer comparisons; normal releases continue to use the transparent tactical window.
 
@@ -1230,7 +1267,7 @@ This release consolidates the complete 1.4.x development line, from 1.4.0 throug
 - **Habitats Disabled by Default**: All dense habitat boundary layers now start turned off by default for clean initial exploration, while remaining easily toggled via the quick activity buttons in the POI filter dialog.
 
 ### Fixed
-- **Coordinate Calibration & Road Alignment**: Calibrated world origin $(617718, 618618)$ with recompiled road network graph and sector grid, aligning player in-game position, vehicle road splines, and coastline features accurately with the high-resolution map.
+- **Coordinate Calibration & Road Alignment**: Calibrated world origin (617718, 618618) with recompiled road network graph and sector grid, aligning player in-game position, vehicle road splines, and coastline features accurately with the high-resolution map.
 - **Minimap Jitter & Motion Smoothing**: Removed discrete quantized terrain caching steps, restoring smooth 25 Hz floating-point rendering during movement while preserving idle performance caching.
 - **Optimized Map Asset Loading**: Integrated the optimized 10.6 MB map texture into application resources and eliminated outdated local AppData asset shadowing.
 - **Settings Reopening & Persistence**: Resolved an early initialization issue where pre-existing settings files could fail to load saved filter configurations on startup.
@@ -1368,7 +1405,7 @@ This release consolidates the complete 1.4.x development line, from 1.4.0 throug
 
 ### Added
 - **Road-Aware GPS Navigation System**: Embedded full topological road network (`roads.bin`) with fast native A* pathfinding in `RoadRouter.cs`. Calculates true driving distance and renders a curved cyan route polyline along the road network.
-- **Fuzzy Search for Outposts & Traders**: Expanded search engine (`Search.cs`) with trader synonyms (`trader`, `comerciante`, `outpost`, `vendor`, `safezone`, `puesto`) and edit-distance tolerance ($\le 2$), enabling instant matching for queries like `trader`, `comerciante`, `traider B4`, or `outpost`.
+- **Fuzzy Search for Outposts & Traders**: Expanded search engine (`Search.cs`) with trader synonyms (`trader`, `comerciante`, `outpost`, `vendor`, `safezone`, `puesto`) and edit-distance tolerance (\le 2), enabling instant matching for queries like `trader`, `comerciante`, `traider B4`, or `outpost`.
 - **Full Zone Name Localization (`es-AR`)**: Added 121 comprehensive Argentine Spanish translations for all non-proper POIs, settlements, military installations, bunkers, and gas stations across radar labels, HUD status lines, and search items.
 
 ### Changed

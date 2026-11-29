@@ -506,6 +506,15 @@ namespace ScumMiniMap {
 
 
 
+        internal static bool SendGameMapKey(IntPtr window,int key,int scan) {
+            // Keep the map toggle in the exact foreground game.
+            if(window==IntPtr.Zero||!IsGameWindow(window)||GetForegroundWindow()!=window
+                ||key<=0||key>=256||(GetAsyncKeyState(key)&0x8000)!=0||IsAltOrTabOrWinDown())return false;
+            uint pid;var layout=GetKeyboardLayout(GetWindowThreadProcessId(window,out pid));
+            if(!Key((uint)key,false,scan,layout))return false;
+            return Key((uint)key,true,scan,layout);
+        }
+
         internal static async void ReturnMapKey(IntPtr window,int key,int scan) {
             // Only deliver the user's closing map press to the SCUM window that opened it.
             if(window==IntPtr.Zero||!IsWindow(window))return;

@@ -333,6 +333,11 @@ namespace ScumMiniMap {
                     if(stopped)return;
                     foreach(var stale in publications.Where(pair=>!PrivatePositions.Fresh(pair.Value.Seen,now)).Select(pair=>pair.Key).ToArray())publications.Remove(stale);
                     bool valid=local!=null&&PrivatePositions.Fresh(updated,now);var p=local;
+                    Publication previous;
+                    if(Relay&&publications.TryGetValue(id,out previous)&&markerRevision==lastMarkerRevision&&now<nextFullMarkers&&now-previous.Seen<TimeSpan.FromSeconds(4)) {
+                        var old=previous.Peer.Position;
+                        if(!valid?old==null:old!=null&&p.X==old.X&&p.Y==old.Y&&p.Z==old.Z&&p.Yaw==old.Yaw)return;
+                    }
                     compact=Relay&&persistentMember&&compactUpdates;bool includeMarkers=!compact||markerRevision!=lastMarkerRevision||now>=nextFullMarkers;
                     if(includeMarkers) { lastMarkerRevision=markerRevision;nextFullMarkers=now.AddSeconds(5); }
                     var own=new Publication { Compact=compact,IncludeMarkers=includeMarkers,Id=id,Peer=new PrivatePositions.Peer { Name=name,Updated=valid?updated:now,Position=valid?p:null },Sequence=++sequence,Seen=now,Markers=localMarkers };publications[id]=own;

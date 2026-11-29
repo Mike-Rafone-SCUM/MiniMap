@@ -1712,7 +1712,7 @@ namespace ScumMiniMap {
 
 
 
-        public const string VersionString = "2.3.25";
+        public const string VersionString = "2.3.29";
 
 
 
@@ -3810,7 +3810,7 @@ namespace ScumMiniMap {
             bool settingsKey=PhysicalKeyCapture.Matches(key,scanCode,settingsShortcutKey,settingsShortcutScanCode);
             bool inputWindowFocused=AppShortcutWindowFocused(settingsKey);
             // Dismiss the visible map before tracking/chat/inventory gates. A
-            // stale controller flag must never strand a WPF window on screen.
+            // stale map flag must never strand a WPF window on screen.
             if(WpfFieldConsoleRuntime.Active!=null&&!closing&&!IsDisposed&&!panelOpening&&inputWindowFocused
                 &&!keys.ShortcutModifiersDown(false)&&WpfFieldConsoleRuntime.Active.TryDismissTactical(key,scanCode,chat.Paused))return;
 
@@ -4205,7 +4205,7 @@ namespace ScumMiniMap {
         }
 
         void SetFullMap(bool active) {
-            // Keep the visible WPF window and controller flag in the same state
+            // Keep the visible WPF window and map flag in the same state
             // for chat, focus and all other legacy close paths.
             if(WpfFieldConsoleRuntime.Active!=null) { WpfFieldConsoleRuntime.Active.SetTactical(active);return; }
 
@@ -5865,6 +5865,9 @@ namespace ScumMiniMap {
             if(current==sequence) return;
             string text;
             if(!Native.TryReadCoordinateClipboard(out text)) return;
+            // A different application may publish a new clipboard value while
+            // this read is opening. Let the next poll handle that generation.
+            if(Native.GetClipboardSequenceNumber()!=current) return;
             sequence=current;
             if(Position.Parse(text)!=null) Accept(text);
         }
@@ -5975,22 +5978,26 @@ namespace ScumMiniMap {
                 if(current!=sequence && !adminCommandBusy) {
                     string text;
                     if(!Native.TryReadCoordinateClipboard(out text)) throw new ExternalException("Clipboard is busy.");
-                    Position p=Position.Parse(text);
-                    if(Native.InputTraceActive && pending) Native.TraceInput("copy clipboard changed parsed="+(p!=null));
-                    sequence=current;
-                    if(p!=null) {
-                        Accept(text); failures=0;
-                        if(pending) { responses++; note=Localization.Get("NoteCoordReceived"); }
-                        if(pending && clipboardRestoreAllowed && Native.GetClipboardSequenceNumber()==current) {
-                            try {
-                                if(savedDataObject!=null) Clipboard.SetDataObject(savedDataObject,true,0,0);
-                                else Native.TryClearClipboard();
-                            } catch {}
-                            sequence=Native.GetClipboardSequenceNumber();
+                    // Do not attribute a later clipboard generation to the copy
+                    // request whose sequence was sampled above.
+                    if(Native.GetClipboardSequenceNumber()==current) {
+                        Position p=Position.Parse(text);
+                        if(Native.InputTraceActive && pending) Native.TraceInput("copy clipboard changed parsed="+(p!=null));
+                        sequence=current;
+                        if(p!=null) {
+                            Accept(text); failures=0;
+                            if(pending) { responses++; note=Localization.Get("NoteCoordReceived"); }
+                            if(pending && clipboardRestoreAllowed && Native.GetClipboardSequenceNumber()==current) {
+                                try {
+                                    if(savedDataObject!=null) Clipboard.SetDataObject(savedDataObject,true,0,0);
+                                    else Native.TryClearClipboard();
+                                } catch {}
+                                sequence=Native.GetClipboardSequenceNumber();
+                            }
                         }
+                        if(p!=null) pending=false;
+                        else { clipboardSnapshotReady=false; if(pending) clipboardRestoreAllowed=false; }
                     }
-                    if(p!=null) pending=false;
-                    else { clipboardSnapshotReady=false; if(pending) clipboardRestoreAllowed=false; }
                 }
                 if(pending && !copyInProgress && (now-sent).TotalMilliseconds>Program.CopyResponseTimeoutMs(scumCopyModifierKey)) {
                     if(Native.InputTraceActive) Native.TraceInput("copy response timed out");

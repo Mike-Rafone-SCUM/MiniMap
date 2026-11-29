@@ -6,9 +6,24 @@ using System.Text;
 using System.Text.RegularExpressions;
 namespace ScumMiniMap {
     public static class DestinationSearch {
+        static string Decompose(string value) {
+            try { return value.Normalize(NormalizationForm.FormD); }
+            catch(ArgumentException) {
+                // Normalize valid scalars individually so malformed pasted text
+                // and noncharacters cannot break live search. Keep the fast path above.
+                var valid=new StringBuilder(value.Length);
+                for(int i=0;i<value.Length;i++) {
+                    int length=char.IsHighSurrogate(value[i])&&i+1<value.Length&&char.IsLowSurrogate(value[i+1])?2:1;
+                    try { valid.Append(value.Substring(i,length).Normalize(NormalizationForm.FormD)); }
+                    catch(ArgumentException) { valid.Append(' '); }
+                    i+=length-1;
+                }
+                return valid.ToString();
+            }
+        }
         internal static string Normalize(string value) {
             StringBuilder text=new StringBuilder();
-            foreach(char c in (value??"").Normalize(NormalizationForm.FormD)) {
+            foreach(char c in Decompose(value??"")) {
                 if(CharUnicodeInfo.GetUnicodeCategory(c)==UnicodeCategory.NonSpacingMark) continue;
                 text.Append(char.IsLetterOrDigit(c)?char.ToLowerInvariant(c):' ');
             }
@@ -206,6 +221,11 @@ namespace ScumMiniMap {
             MapZone fw=new MapZone { Name="D4 Clock house",Argb=-1,Points=new[]{new PointF(.1f,.02f)} };
             MapZone outpost=new MapZone { Name="Z3 Outpost",Points=new[]{new PointF(.2f,.8f)} };
             List<MapZone> places=new List<MapZone>{air,town,fw,outpost};
+            if(Find(places,"\uD800airport\uDC00",null).Count!=1 || Find(places,"\uD800airport\uDC00",null)[0]!=air)
+                throw new Exception("Malformed Unicode search failed.");
+            if(Normalize("\uD800Šibenik\U0001F4CD\uDC00")!="sibenik")throw new Exception("Unicode normalization recovery failed.");
+            foreach(string invalid in new[]{"\uFDD0","\uFFFE","\uFFFF","\U0010FFFF"})
+                if(Normalize(invalid+"Šibenik")!="sibenik")throw new Exception("Unicode noncharacter search failed.");
             foreach(string q in new[]{"airfield military","airport","airfeild","mil air","military D4"}) if(Find(places,q,null).Count!=1 || Find(places,q,null)[0]!=air)throw new Exception("Search regression: "+q);
             if(Find(places,"sibenik",null)[0]!=town || Find(places,"airfield C3",null).Count!=0 || Find(places,"zzzzzz",null).Count!=0)throw new Exception("Search filters failed.");
             if(Find(places,"",new PointF(.3f,.3f))[0]!=town)throw new Exception("Nearby ranking failed.");

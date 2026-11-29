@@ -25,7 +25,7 @@ namespace ScumMiniMap {
             { "SetupAppearanceHelp", "เลือกรูปทรง ขนาด และความชัดของแผนที่ แล้วดูตัวอย่าง สามารถใช้ค่าเดิมได้" },
             { "SetupMapHelp", "เลือกสิ่งที่แสดงบนแผนที่ สีและป้ายกำกับเพิ่มเติมอยู่ในตัวเลือกเพิ่มเติม" },
             { "SetupTrackingHelp", "เลือกว่าจะให้แผนที่ปรับการซูมอัตโนมัติขณะเคลื่อนที่หรือไม่ สามารถใช้ค่าเดิมได้" },
-            { "SetupSharingHelp", "เล่นคนเดียวใช่ไหม? เลือกเสร็จสิ้น การแชร์กับเพื่อนเป็นทางเลือก ใช้ตำแหน่งส่วนตัวเพื่อเชื่อมต่อ" },
+            { "SetupSharingHelp", "เล่นคนเดียวใช่ไหม? เลือกเสร็จสิ้น การแชร์กับเพื่อนเป็นทางเลือก ใช้Squad GPSเพื่อเชื่อมต่อ" },
 
 
 
@@ -140,7 +140,7 @@ namespace ScumMiniMap {
             { "PrivatePositionJoin", "เข้าร่วมกลุ่ม" },
             { "PrivatePositionHost", "โฮสต์กลุ่ม" },
             { "RotateMinimap", "หมุนแผนที่ตามการหันของฉัน" },
-            { "PrivatePositions", "ตำแหน่งส่วนตัว" },
+            { "PrivatePositions", "Squad GPS" },
             { "PrivatePositionName", "ชื่อของคุณ" },
             { "PrivatePositionFolder", "เลือกโฟลเดอร์แชร์ส่วนตัว" },
             { "PrivatePositionKey", "คีย์กลุ่ม" },
@@ -1267,7 +1267,7 @@ namespace ScumMiniMap {
             { "PrivatePositionJoin", "加入群組" },
             { "PrivatePositionHost", "建立群組" },
             { "RotateMinimap", "地圖隨我的轉向旋轉" },
-            { "PrivatePositions", "私密位置" },
+            { "PrivatePositions", "Squad GPS" },
             { "PrivatePositionName", "你的名字" },
             { "PrivatePositionFolder", "選擇私密共用資料夾" },
             { "PrivatePositionKey", "群組金鑰" },
@@ -2394,7 +2394,7 @@ namespace ScumMiniMap {
             { "PrivatePositionJoin", "グループに参加" },
             { "PrivatePositionHost", "グループをホスト" },
             { "RotateMinimap", "自分の向きに合わせて地図を回転" },
-            { "PrivatePositions", "非公開の位置" },
+            { "PrivatePositions", "Squad GPS" },
             { "PrivatePositionName", "自分の名前" },
             { "PrivatePositionFolder", "非公開の共有フォルダーを選択" },
             { "PrivatePositionKey", "グループキー" },
@@ -3521,7 +3521,7 @@ namespace ScumMiniMap {
             { "PrivatePositionJoin", "Připojit se ke skupině" },
             { "PrivatePositionHost", "Hostovat skupinu" },
             { "RotateMinimap", "Otáčet mapu podle mého směru" },
-            { "PrivatePositions", "Soukromé pozice" },
+            { "PrivatePositions", "Squad GPS" },
             { "PrivatePositionName", "Vaše jméno" },
             { "PrivatePositionFolder", "Vybrat soukromou sdílenou složku" },
             { "PrivatePositionKey", "Klíč skupiny" },
@@ -4533,7 +4533,7 @@ namespace ScumMiniMap {
             { "SetupAppearanceHelp", "Scegli forma, dimensioni e visibilità della mappa. Guarda l’anteprima. Puoi mantenere le impostazioni attuali." },
             { "SetupMapHelp", "Scegli cosa mostrare sulla mappa. Colori ed etichette aggiuntivi sono in Altre opzioni." },
             { "SetupTrackingHelp", "Scegli se lo zoom cambia automaticamente mentre ti muovi. Puoi mantenere le impostazioni attuali." },
-            { "SetupSharingHelp", "Giochi da solo? Seleziona Fine. La condivisione è facoltativa; usa Posizioni private per connetterti." },
+            { "SetupSharingHelp", "Giochi da solo? Seleziona Fine. La condivisione è facoltativa; usa Squad GPS per connetterti." },
 
 
 
@@ -4648,7 +4648,7 @@ namespace ScumMiniMap {
             { "PrivatePositionJoin", "Unisciti al gruppo" },
             { "PrivatePositionHost", "Ospita gruppo" },
             { "RotateMinimap", "Ruota la mappa quando mi giro" },
-            { "PrivatePositions", "Posizioni private" },
+            { "PrivatePositions", "Squad GPS" },
             { "PrivatePositionName", "Il tuo nome" },
             { "PrivatePositionFolder", "Scegli cartella condivisa privata" },
             { "PrivatePositionKey", "Chiave del gruppo" },
@@ -5660,7 +5660,7 @@ namespace ScumMiniMap {
             { "SetupAppearanceHelp", "Виберіть форму, розмір і видимість карти. Перегляньте результат. Можна залишити поточні налаштування." },
             { "SetupMapHelp", "Виберіть, що показувати на карті. Додаткові кольори й підписи містяться в Інших параметрах." },
             { "SetupTrackingHelp", "Виберіть, чи карта автоматично змінюватиме масштаб під час руху. Можна залишити поточні налаштування." },
-            { "SetupSharingHelp", "Граєте самі? Натисніть Готово. Спільний доступ необов’язковий; підключення — через приватні позиції." },
+            { "SetupSharingHelp", "Граєте самі? Натисніть Готово. Спільний доступ необов’язковий; підключення — через Squad GPS." },
 
 
 
@@ -5775,7 +5775,7 @@ namespace ScumMiniMap {
             { "PrivatePositionJoin", "Приєднатися до групи" },
             { "PrivatePositionHost", "Створити групу" },
             { "RotateMinimap", "Повертати карту разом зі мною" },
-            { "PrivatePositions", "Приватні позиції" },
+            { "PrivatePositions", "Squad GPS" },
             { "PrivatePositionName", "Ваше ім’я" },
             { "PrivatePositionFolder", "Вибрати спільну приватну папку" },
             { "PrivatePositionKey", "Ключ групи" },

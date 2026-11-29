@@ -159,6 +159,7 @@ namespace ScumMiniMap {
                 CloseMemberManagement(group);
             }
         }
+        internal volatile bool RosterVisible;
         void Maintain(object unused) {
             if(!Monitor.TryEnter(operations))return;
             try {
@@ -170,9 +171,10 @@ namespace ScumMiniMap {
                         }
                         if(group.Session==null||group.Session.Error!=null&&!group.Session.ReconnectBlocked&&DateTime.UtcNow>=group.RetryAt)OpenSession(group);
                         if(!group.Session.Ready)continue;group.RetryCount=0;
-                        if(DateTime.UtcNow<group.NextRosterAt)continue;group.NextRosterAt=DateTime.UtcNow.AddSeconds(5);
+                        if(!RosterVisible||DateTime.UtcNow<group.NextRosterAt)continue;
+                        group.NextRosterAt=DateTime.UtcNow.AddSeconds(15);
                     }
-                    try { var roster=MemberControl(group,"ROSTER",new string('0',64));lock(gate)if(!disposed)group.Roster=roster.Items; }
+                    try { var roster=MemberControl(group,"ROSTER",new string('0',64),true);lock(gate)if(!disposed)group.Roster=roster.Items; }
                     catch { /* Keep known names offline while the relay is unavailable. */ }
                 }
             }finally { Monitor.Exit(operations); }
@@ -254,12 +256,13 @@ namespace ScumMiniMap {
             var saved=MemberControl(group,"ROSTER",new string('0',64));var live=MemberControl(group,"LIST",new string('0',64));return new Members { Items=saved.Items.Concat(live.Items.Where(m=>!saved.Items.Any(previous=>previous.Id==m.Id))).ToArray() };
         }
         internal void DisconnectMember(RelayMembership group,string id) { MemberControl(group,"KICK",id); }
-        Members MemberControl(RelayMembership group,string action,string id) {
+        Members MemberControl(RelayMembership group,string action,string id,bool closeWhenDone=false) {
             lock(operations) {
                 lock(gate)if(disposed||!groups.Contains(group)||action!="ROSTER"&&!group.IsOwner||group.Pending!=""||id==null||id.Length!=64||!id.All(Uri.IsHexDigit))throw new InvalidOperationException();
                 try {
                     MemberLink link;
-                    if(!memberLinks.TryGetValue(group.Id,out link)) {
+                    bool opened=!memberLinks.TryGetValue(group.Id,out link);
+                    if(opened) {
                         link=new MemberLink();
                         try {
                             lock(gate) { if(disposed)throw new ObjectDisposedException("RelayGroupStore");memberLinks[group.Id]=link; }
@@ -289,6 +292,7 @@ namespace ScumMiniMap {
                             }catch { label=Localization.Get("PrivateGroupSurvivor")+" · "+parts[0].Substring(0,8);peerId=null; }
                             members.Add(new Member { Id=parts[0],Name=label,PeerId=peerId,IsOwner=parts[1]=="1",Online=!roster||parts[2]=="1" });
                         }
+                        if(closeWhenDone&&opened)CloseMemberManagement(group);
                         return new Members { Items=members.ToArray() };
                 }catch { CloseMemberManagement(group);throw; }
             }

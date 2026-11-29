@@ -69,6 +69,13 @@ namespace ScumMiniMap {
         internal float TacticalZoom=1;
     }
     internal static class MapPresetFile {
+        const int MaximumBytes=262144;
+        static void Validate(MapPreset p) {
+            if(p==null||string.IsNullOrWhiteSpace(p.Name)||p.Name.Length>64||p.Map==null||p.Categories==null||p.ZoneLayers==null||p.Zones==null
+                ||p.Opacity<30||p.Opacity>100||float.IsNaN(p.Zoom)||p.Zoom<1||p.Zoom>100
+                ||p.TacticalOpacity<0||p.TacticalOpacity>100||float.IsNaN(p.TacticalZoom)||p.TacticalZoom<1||p.TacticalZoom>100)
+                throw new InvalidDataException("Invalid map preset.");
+        }
         internal static string Recover(string file) {
             // Copy first. If either copy or atomic reset fails, the original remains recoverable.
             string backup=file+".recovery-"+DateTime.UtcNow.ToString("yyyyMMdd-HHmmss")+"-"+Guid.NewGuid().ToString("N")+".bak";
@@ -76,24 +83,31 @@ namespace ScumMiniMap {
             Save(file,new MapPreset[0]);return backup;
         }
         internal static MapPreset[] Load(string file) {
-            if(!File.Exists(file))return new MapPreset[0];if(new FileInfo(file).Length>262144)throw new InvalidDataException();
+            if(!File.Exists(file))return new MapPreset[0];if(new FileInfo(file).Length>MaximumBytes)throw new InvalidDataException();
             using(var r=new BinaryReader(File.OpenRead(file),Encoding.UTF8)) {
                 int version=r.ReadInt32();if(version!=1&&version!=2)throw new InvalidDataException();int count=r.ReadInt32();if(count<0||count>24)throw new InvalidDataException();var list=new List<MapPreset>();
                 for(int i=0;i<count;i++) {
                     var p=new MapPreset { Name=r.ReadString(),Map=r.ReadString(),Categories=r.ReadString(),ZoneLayers=r.ReadString(),Zones=r.ReadString(),Grid=r.ReadBoolean(),Waypoints=r.ReadBoolean(),History=r.ReadBoolean(),Labels=r.ReadBoolean(),ShowZones=r.ReadBoolean(),Poi=r.ReadBoolean(),Rotate=r.ReadBoolean(),Cluster=r.ReadBoolean(),Opacity=r.ReadInt32(),Zoom=r.ReadSingle() };
                     if(version>=2) { p.TacticalOpacity=r.ReadInt32();p.TacticalZoom=r.ReadSingle(); }
-                    if(string.IsNullOrWhiteSpace(p.Name)||p.Name.Length>64||p.Opacity<30||p.Opacity>100||float.IsNaN(p.Zoom)||p.Zoom<1||p.Zoom>100)throw new InvalidDataException();list.Add(p);
-                    if(p.TacticalOpacity<0||p.TacticalOpacity>100||float.IsNaN(p.TacticalZoom)||p.TacticalZoom<1||p.TacticalZoom>100)throw new InvalidDataException();
+                    Validate(p);list.Add(p);
                 }
                 if(r.BaseStream.Position!=r.BaseStream.Length)throw new InvalidDataException();return list.ToArray();
             }
         }
         internal static void Save(string file,IEnumerable<MapPreset> presets) {
-            var values=presets.ToArray();if(values.Length>24)throw new InvalidOperationException();Directory.CreateDirectory(Path.GetDirectoryName(file));string temp=file+".tmp";
-            using(var stream=new FileStream(temp,FileMode.Create,FileAccess.Write,FileShare.None)) {
-                using(var w=new BinaryWriter(stream,Encoding.UTF8,true)) { w.Write(2);w.Write(values.Length);foreach(var p in values) { w.Write(p.Name);w.Write(p.Map);w.Write(p.Categories);w.Write(p.ZoneLayers);w.Write(p.Zones);w.Write(p.Grid);w.Write(p.Waypoints);w.Write(p.History);w.Write(p.Labels);w.Write(p.ShowZones);w.Write(p.Poi);w.Write(p.Rotate);w.Write(p.Cluster);w.Write(p.Opacity);w.Write(p.Zoom);w.Write(p.TacticalOpacity);w.Write(p.TacticalZoom); }w.Flush(); }stream.Flush(true);
+            var values=presets.ToArray();if(values.Length>24)throw new InvalidOperationException();foreach(var p in values)Validate(p);
+            file=Path.GetFullPath(file);Directory.CreateDirectory(Path.GetDirectoryName(file));string temp=file+"."+Guid.NewGuid().ToString("N")+".tmp";
+            try {
+                using(var stream=new FileStream(temp,FileMode.CreateNew,FileAccess.Write,FileShare.None)) {
+                    using(var w=new BinaryWriter(stream,Encoding.UTF8,true)) { w.Write(2);w.Write(values.Length);foreach(var p in values) { w.Write(p.Name);w.Write(p.Map);w.Write(p.Categories);w.Write(p.ZoneLayers);w.Write(p.Zones);w.Write(p.Grid);w.Write(p.Waypoints);w.Write(p.History);w.Write(p.Labels);w.Write(p.ShowZones);w.Write(p.Poi);w.Write(p.Rotate);w.Write(p.Cluster);w.Write(p.Opacity);w.Write(p.Zoom);w.Write(p.TacticalOpacity);w.Write(p.TacticalZoom); }w.Flush(); }
+                    // Never replace readable presets with a file the loader rejects.
+                    if(stream.Length>MaximumBytes)throw new InvalidDataException("Map presets exceed the size limit.");
+                    stream.Flush(true);
+                }
+                if(File.Exists(file))File.Replace(temp,file,null);else File.Move(temp,file);
+            } finally {
+                if(File.Exists(temp))File.Delete(temp);
             }
-            if(File.Exists(file))File.Replace(temp,file,null);else File.Move(temp,file);
         }
     }
 }

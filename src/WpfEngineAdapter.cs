@@ -102,9 +102,11 @@ namespace ScumMiniMap {
             var cached=zoneKeys.GetOrCreateValue(zone);if(cached.Key==null||cached.Name!=zone.Name||cached.Layer!=zone.Layer||cached.Points!=zone.Points)WpfZoneKey(zone);
             if(cached.Centre==PointF.Empty&&zone.Points.Length>0)cached.Centre=zone.Centroid;return cached.Centre;
         }
-        internal void WpfZoneToggle(string key,bool enabled) {
+        internal bool WpfZoneToggle(string key,bool enabled) {
+            var previousZones=disabledWpfZones.ToArray();var previousLayers=disabledZoneLayers.ToArray();bool previousShow=showZones;
             if(enabled) { disabledWpfZones.Remove(key);var zone=WpfAllZones().FirstOrDefault(z=>WpfCustomZone(z)&&WpfZoneKey(z)==key);if(zone!=null)disabledZoneLayers.Remove(string.IsNullOrWhiteSpace(zone.Layer)?"Default":zone.Layer);showZones=true; }
-            else disabledWpfZones.Add(key);SettingsChanged();SaveSettings();
+            else disabledWpfZones.Add(key);SettingsChanged();if(SaveSettings())return true;
+            disabledWpfZones.Clear();foreach(var item in previousZones)disabledWpfZones.Add(item);disabledZoneLayers.Clear();foreach(var item in previousLayers)disabledZoneLayers.Add(item);showZones=previousShow;SettingsChanged();return false;
         }
         internal void WpfZoneLayerToggle(string layer,bool enabled) { if(enabled)disabledZoneLayers.Remove(layer);else disabledZoneLayers.Add(layer);if(enabled)showZones=true;SettingsChanged();SaveSettings(); }
         internal void WpfExpandZones() { sidebarZonesExpanded=!sidebarZonesExpanded;SettingsChanged();SaveSettings(); }

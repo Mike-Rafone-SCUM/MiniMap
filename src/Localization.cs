@@ -1078,7 +1078,7 @@ public static readonly Dictionary<string, string> StringsEn = new Dictionary<str
             { "SetupAppearanceHelp", "Choose your map’s shape, size and visibility. Watch the preview. You can keep the current settings." },
             { "SetupMapHelp", "Choose what appears on your map. Extra colours and labels are under More options." },
             { "SetupTrackingHelp", "Choose whether the map zooms automatically as you move. You can keep the current settings." },
-            { "SetupSharingHelp", "Playing alone? Select Done. Sharing with friends is optional; use Private positions to connect." },
+            { "SetupSharingHelp", "Playing alone? Select Done. Sharing with friends is optional; use Squad GPS to connect." },
 
 
 
@@ -1193,7 +1193,7 @@ public static readonly Dictionary<string, string> StringsEn = new Dictionary<str
             { "PrivatePositionJoin", "Join group" },
             { "PrivatePositionHost", "Host group" },
             { "RotateMinimap", "Turn the map as I turn" },
-            { "PrivatePositions", "Private positions" },
+            { "PrivatePositions", "Squad GPS" },
             { "PrivatePositionName", "Your name" },
             { "PrivatePositionFolder", "Choose private shared folder" },
             { "PrivatePositionKey", "Group key" },
@@ -1899,7 +1899,7 @@ public static readonly Dictionary<string, string> StringsEsAr = new Dictionary<s
             { "SetupAppearanceHelp", "Elegí la forma, el tamaño y la visibilidad del mapa. Mirá la vista previa. Podés dejar los ajustes actuales." },
             { "SetupMapHelp", "Elegí qué aparece en el mapa. Los colores y etiquetas extra están en Más opciones." },
             { "SetupTrackingHelp", "Elegí si el mapa cambia el zoom al moverte. Podés dejar los ajustes actuales." },
-            { "SetupSharingHelp", "¿Jugás solo? Elegí Listo. Compartir con amigos es opcional; usá Posiciones privadas para conectarte." },
+            { "SetupSharingHelp", "¿Jugás solo? Elegí Listo. Compartir con amigos es opcional; usá Squad GPS para conectarte." },
 
 
 
@@ -2014,7 +2014,7 @@ public static readonly Dictionary<string, string> StringsEsAr = new Dictionary<s
             { "PrivatePositionJoin", "Unirse al grupo" },
             { "PrivatePositionHost", "Crear grupo" },
             { "RotateMinimap", "Girar el mapa cuando giro" },
-            { "PrivatePositions", "Posiciones privadas" },
+            { "PrivatePositions", "Squad GPS" },
             { "PrivatePositionName", "Tu nombre" },
             { "PrivatePositionFolder", "Elegir carpeta compartida privada" },
             { "PrivatePositionKey", "Clave del grupo" },
@@ -2720,7 +2720,7 @@ public static readonly Dictionary<string, string> StringsEsAr = new Dictionary<s
             { "SetupAppearanceHelp", "Choisissez la forme, la taille et la visibilité de la carte. Regardez l’aperçu. Vous pouvez conserver les réglages actuels." },
             { "SetupMapHelp", "Choisissez ce qui apparaît sur la carte. Les couleurs et étiquettes supplémentaires sont dans Plus d’options." },
             { "SetupTrackingHelp", "Choisissez si le zoom s’adapte automatiquement à vos déplacements. Vous pouvez conserver les réglages actuels." },
-            { "SetupSharingHelp", "Vous jouez seul ? Choisissez Terminé. Le partage est facultatif ; utilisez Positions privées pour vous connecter." },
+            { "SetupSharingHelp", "Vous jouez seul ? Choisissez Terminé. Le partage est facultatif ; utilisez Squad GPS pour vous connecter." },
 
 
 
@@ -2835,7 +2835,7 @@ public static readonly Dictionary<string, string> StringsEsAr = new Dictionary<s
             { "PrivatePositionJoin", "Rejoindre un groupe" },
             { "PrivatePositionHost", "Héberger un groupe" },
             { "RotateMinimap", "Tourner la carte quand je tourne" },
-            { "PrivatePositions", "Positions privées" },
+            { "PrivatePositions", "Squad GPS" },
             { "PrivatePositionName", "Votre nom" },
             { "PrivatePositionFolder", "Choisir un dossier partagé privé" },
             { "PrivatePositionKey", "Clé du groupe" },
@@ -3541,7 +3541,7 @@ public static readonly Dictionary<string, string> StringsEsAr = new Dictionary<s
             { "SetupAppearanceHelp", "Wähle Form, Größe und Sichtbarkeit der Karte. Prüfe die Vorschau. Du kannst die aktuellen Einstellungen behalten." },
             { "SetupMapHelp", "Wähle, was auf der Karte erscheint. Zusätzliche Farben und Beschriftungen stehen unter Weitere Optionen." },
             { "SetupTrackingHelp", "Wähle, ob die Karte beim Bewegen automatisch zoomt. Du kannst die aktuellen Einstellungen behalten." },
-            { "SetupSharingHelp", "Du spielst allein? Wähle Fertig. Teilen mit Freunden ist optional; verbinde dich über Private Positionen." },
+            { "SetupSharingHelp", "Du spielst allein? Wähle Fertig. Teilen mit Freunden ist optional; verbinde dich über Squad GPS." },
 
 
 
@@ -3656,7 +3656,7 @@ public static readonly Dictionary<string, string> StringsEsAr = new Dictionary<s
             { "PrivatePositionJoin", "Gruppe beitreten" },
             { "PrivatePositionHost", "Gruppe hosten" },
             { "RotateMinimap", "Karte mit meiner Blickrichtung drehen" },
-            { "PrivatePositions", "Private Positionen" },
+            { "PrivatePositions", "Squad GPS" },
             { "PrivatePositionName", "Dein Name" },
             { "PrivatePositionFolder", "Privaten gemeinsamen Ordner wählen" },
             { "PrivatePositionKey", "Gruppenschlüssel" },
@@ -4362,7 +4362,7 @@ public static readonly Dictionary<string, string> StringsEsAr = new Dictionary<s
             { "SetupAppearanceHelp", "Kies de vorm, grootte en zichtbaarheid van de kaart. Bekijk het voorbeeld. Je kunt de huidige instellingen behouden." },
             { "SetupMapHelp", "Kies wat op de kaart verschijnt. Extra kleuren en labels staan onder Meer opties." },
             { "SetupTrackingHelp", "Kies of de kaart automatisch zoomt als je beweegt. Je kunt de huidige instellingen behouden." },
-            { "SetupSharingHelp", "Speel je alleen? Kies Gereed. Delen met vrienden is optioneel; verbind via Privéposities." },
+            { "SetupSharingHelp", "Speel je alleen? Kies Gereed. Delen met vrienden is optioneel; verbind via Squad GPS." },
 
 
 
@@ -4477,7 +4477,7 @@ public static readonly Dictionary<string, string> StringsEsAr = new Dictionary<s
             { "PrivatePositionJoin", "Deelnemen aan groep" },
             { "PrivatePositionHost", "Groep hosten" },
             { "RotateMinimap", "Kaart meedraaien als ik draai" },
-            { "PrivatePositions", "Privéposities" },
+            { "PrivatePositions", "Squad GPS" },
             { "PrivatePositionName", "Je naam" },
             { "PrivatePositionFolder", "Privégedeelde map kiezen" },
             { "PrivatePositionKey", "Groepssleutel" },
@@ -5298,7 +5298,7 @@ public static readonly Dictionary<string, string> StringsEsAr = new Dictionary<s
             { "PrivatePositionJoin", "Войти в группу" },
             { "PrivatePositionHost", "Создать группу" },
             { "RotateMinimap", "Поворачивать карту вместе со мной" },
-            { "PrivatePositions", "Приватные позиции" },
+            { "PrivatePositions", "Squad GPS" },
             { "PrivatePositionName", "Ваше имя" },
             { "PrivatePositionFolder", "Выбрать общую приватную папку" },
             { "PrivatePositionKey", "Ключ группы" },
@@ -6119,7 +6119,7 @@ public static readonly Dictionary<string, string> StringsEsAr = new Dictionary<s
             { "PrivatePositionJoin", "加入群组" },
             { "PrivatePositionHost", "创建群组" },
             { "RotateMinimap", "地图随我的转向旋转" },
-            { "PrivatePositions", "私密位置" },
+            { "PrivatePositions", "Squad GPS" },
             { "PrivatePositionName", "你的名字" },
             { "PrivatePositionFolder", "选择私密共享文件夹" },
             { "PrivatePositionKey", "群组密钥" },
@@ -6825,7 +6825,7 @@ public static readonly Dictionary<string, string> StringsEsAr = new Dictionary<s
             { "SetupAppearanceHelp", "Haritanın şeklini, boyutunu ve görünürlüğünü seçin. Önizlemeyi izleyin. Mevcut ayarları koruyabilirsiniz." },
             { "SetupMapHelp", "Haritada nelerin görüneceğini seçin. Ek renkler ve etiketler Diğer seçenekler altındadır." },
             { "SetupTrackingHelp", "Hareket ederken haritanın otomatik yakınlaşıp uzaklaşmasını seçin. Mevcut ayarları koruyabilirsiniz." },
-            { "SetupSharingHelp", "Tek mi oynuyorsunuz? Bitti seçeneğini kullanın. Paylaşım isteğe bağlıdır; bağlanmak için Özel konumları kullanın." },
+            { "SetupSharingHelp", "Tek mi oynuyorsunuz? Bitti seçeneğini kullanın. Paylaşım isteğe bağlıdır; bağlanmak için Squad GPSı kullanın." },
 
 
 
@@ -6940,7 +6940,7 @@ public static readonly Dictionary<string, string> StringsEsAr = new Dictionary<s
             { "PrivatePositionJoin", "Gruba katıl" },
             { "PrivatePositionHost", "Grup barındır" },
             { "RotateMinimap", "Harita benimle birlikte dönsün" },
-            { "PrivatePositions", "Özel konumlar" },
+            { "PrivatePositions", "Squad GPS" },
             { "PrivatePositionName", "Adınız" },
             { "PrivatePositionFolder", "Özel paylaşılan klasörü seç" },
             { "PrivatePositionKey", "Grup anahtarı" },
@@ -7761,7 +7761,7 @@ public static readonly Dictionary<string, string> StringsEsAr = new Dictionary<s
             { "PrivatePositionJoin", "الانضمام إلى مجموعة" },
             { "PrivatePositionHost", "استضافة مجموعة" },
             { "RotateMinimap", "تدوير الخريطة مع اتجاهي" },
-            { "PrivatePositions", "مواقع خاصة" },
+            { "PrivatePositions", "Squad GPS" },
             { "PrivatePositionName", "اسمك" },
             { "PrivatePositionFolder", "اختر مجلدًا مشتركًا خاصًا" },
             { "PrivatePositionKey", "مفتاح المجموعة" },
@@ -8467,7 +8467,7 @@ public static readonly Dictionary<string, string> StringsEsAr = new Dictionary<s
             { "SetupAppearanceHelp", "Escolha o formato, tamanho e visibilidade do mapa. Veja a prévia. Você pode manter os ajustes atuais." },
             { "SetupMapHelp", "Escolha o que aparece no mapa. Cores e rótulos extras ficam em Mais opções." },
             { "SetupTrackingHelp", "Escolha se o mapa ajusta o zoom automaticamente ao se mover. Você pode manter os ajustes atuais." },
-            { "SetupSharingHelp", "Joga sozinho? Selecione Concluído. Compartilhar é opcional; use Posições privadas para conectar." },
+            { "SetupSharingHelp", "Joga sozinho? Selecione Concluído. Compartilhar é opcional; use Squad GPS para conectar." },
 
 
 
@@ -8582,7 +8582,7 @@ public static readonly Dictionary<string, string> StringsEsAr = new Dictionary<s
             { "PrivatePositionJoin", "Entrar no grupo" },
             { "PrivatePositionHost", "Hospedar grupo" },
             { "RotateMinimap", "Girar o mapa quando eu virar" },
-            { "PrivatePositions", "Posições privadas" },
+            { "PrivatePositions", "Squad GPS" },
             { "PrivatePositionName", "Seu nome" },
             { "PrivatePositionFolder", "Escolher pasta compartilhada privada" },
             { "PrivatePositionKey", "Chave do grupo" },
@@ -9403,7 +9403,7 @@ public static readonly Dictionary<string, string> StringsEsAr = new Dictionary<s
             { "PrivatePositionJoin", "그룹 참가" },
             { "PrivatePositionHost", "그룹 호스트" },
             { "RotateMinimap", "내가 회전하면 지도도 회전" },
-            { "PrivatePositions", "비공개 위치" },
+            { "PrivatePositions", "Squad GPS" },
             { "PrivatePositionName", "이름" },
             { "PrivatePositionFolder", "비공개 공유 폴더 선택" },
             { "PrivatePositionKey", "그룹 키" },

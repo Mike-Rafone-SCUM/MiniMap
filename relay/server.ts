@@ -140,6 +140,10 @@ export class Budget {
 }
 
 export function createRelay(options: tls.TlsOptions, budget: {take(bytes: number): boolean; snapshot?(): unknown}, registry?: GroupRegistry, statusFile?: string) {
+  const connectionLimit = 192;
+  const groupConnectionLimit = connectionLimit - 16;
+  const controls = new Set<tls.TLSSocket>();
+  const awaitingCommand = new Set<tls.TLSSocket>();
   const rooms = new Map<string, Set<tls.TLSSocket>>();
   const members = new Map<tls.TLSSocket, {id: string; label: string; host: boolean; persistent?: boolean; compact?: boolean}>();
   const sockets = new Set<tls.TLSSocket>();
@@ -168,9 +172,17 @@ export function createRelay(options: tls.TlsOptions, budget: {take(bytes: number
   const server = tls.createServer({...options, minVersion: 'TLSv1.2', handshakeTimeout: 5000}, socket => {
     let buffer = Buffer.alloc(0), room: string | undefined, controlSession = false;
     let receivedAt = Date.now(), frames = 0, incoming = 0;
+    awaitingCommand.add(socket);
+    const commandDeadline = setTimeout(() => socket.destroy(), 5000).unref();
+    const recognized = () => {
+      awaitingCommand.delete(socket);
+      clearTimeout(commandDeadline);
+    };
     socket.setNoDelay(true); socket.setTimeout(10000, () => socket.destroy());
     socket.on('error', () => socket.destroy());
     socket.on('close', () => {
+      recognized();
+      controls.delete(socket);
       members.delete(socket);
       if (room) { const group = rooms.get(room); group?.delete(socket); if (!group?.size) rooms.delete(room);else announce(room); }
     });
@@ -191,6 +203,7 @@ export function createRelay(options: tls.TlsOptions, budget: {take(bytes: number
         const presence = /^SCUMROSTER3 ([a-f0-9]{32}) ([a-f0-9]{64})$/.exec(hello);
         if (presence) {
           if (++frames > 16 || !registry?.allows(presence[1], presence[2])) { socket.destroy(); return; }
+          recognized();controls.add(socket);
           controlSession = true; buffer = buffer.subarray(end + 1);
           const group = rooms.get(presence[1] + ':' + presence[2]);
           const rows = Object.entries(registry.roster(presence[1], presence[2])).map(([id, member]) => {
@@ -207,6 +220,7 @@ export function createRelay(options: tls.TlsOptions, budget: {take(bytes: number
           controlSession = true;buffer = buffer.subarray(end + 1);
           const [, action, groupId, roomId, owner, target] = control;
           if (!registry?.owns(groupId, roomId, owner)) { socket.destroy(); return; }
+          recognized();controls.add(socket);
           const group = rooms.get(groupId + ':' + roomId) ?? new Set<tls.TLSSocket>();
           if (action === 'LIST') {
             const rows = [...group].filter(peer => !peer.destroyed).map(peer => { const m = members.get(peer)!;return `${m.id} ${m.host ? '1' : '0'} ${m.label}`; });
@@ -222,6 +236,7 @@ export function createRelay(options: tls.TlsOptions, budget: {take(bytes: number
         if (controlSession) { socket.destroy(); return; }
         const management = /^SCUM(CREATE|ROTATE|DELETE)1 ([a-f0-9]{32}) ([a-f0-9]{64}) ([a-f0-9]{64})$/.exec(hello);
         if (management) {
+          recognized();controls.add(socket);
           try {
             if (!registry || !spend(128) || !await registry.change(management[1], management[2], management[3], management[4])) { socket.destroy(); return; }
             if (management[1] === 'ROTATE' || management[1] === 'DELETE') for (const [name, group] of rooms) if (name.startsWith(management[2] + ':') && (management[1] === 'DELETE' || name !== management[2] + ':' + management[3])) for (const peer of group) peer.destroy();
@@ -233,6 +248,7 @@ export function createRelay(options: tls.TlsOptions, budget: {take(bytes: number
         const compactJoin = hello.startsWith('SCUMGROUP4 '), durableJoin = compactJoin || hello.startsWith('SCUMGROUP3 ');
         const memberJoin = /^SCUMGROUP[234] ([a-f0-9]{32}) ([a-f0-9]{64}) ([a-f0-9]{64}) ([A-Za-z0-9+/=]{64,512})(?: ([a-f0-9]{64}))?$/.exec(hello);
         const legacy = /^SCUMRELAY1 ([a-f0-9]{64})$/.exec(hello);
+        if (members.size >= groupConnectionLimit) { counters.rejectedGroupCapacity=(counters.rejectedGroupCapacity??0)+1;socket.destroy();return; }
         if (memberJoin && registry?.allows(memberJoin[1], memberJoin[2]) && (memberJoin[5] === undefined || registry.owns(memberJoin[1], memberJoin[2], memberJoin[5]))) {
           room = memberJoin[1] + ':' + memberJoin[2];members.set(socket, {id: memberJoin[3], label: memberJoin[4], host: memberJoin[5] !== undefined, persistent: durableJoin, compact: compactJoin});
         }
@@ -241,6 +257,7 @@ export function createRelay(options: tls.TlsOptions, budget: {take(bytes: number
         else { socket.destroy(); return; }
         const group = rooms.get(room) ?? new Set<tls.TLSSocket>();
         if (group.size >= 9 || (!rooms.has(room) && rooms.size >= 32)) { socket.destroy(); return; }
+        recognized();
         if (!members.has(socket)) members.set(socket, {id: randomBytes(32).toString('hex'),label: '-',host: false});
         if ([...group].some(peer => members.get(peer)?.id === members.get(socket)?.id)) { socket.destroy(); return; }
         if (durableJoin && memberJoin) {
@@ -281,14 +298,17 @@ export function createRelay(options: tls.TlsOptions, budget: {take(bytes: number
   // Apply admission/budget checks to raw TCP connections, before TLS work begins.
   server.on('connection', socket => {
     const ip = socket.remoteAddress ?? 'unknown';
-    if (sockets.size >= 64) { counters.rejectedCapacity++;socket.destroy();return; }
+    // The TLS socket's idle timer is installed only after a successful handshake.
+    // Reap raw connections that never get that far so they cannot fill the pool.
+    socket.setTimeout(10000, () => socket.destroy());
+    if (sockets.size >= connectionLimit) { counters.rejectedCapacity++;socket.destroy();return; }
     if ((perIp.get(ip) ?? 0) >= 12) { counters.rejectedPerIp++;socket.destroy();return; }
     if (!spend(32768)) { socket.destroy();return; }counters.admitted++;
     sockets.add(socket as tls.TLSSocket); perIp.set(ip, (perIp.get(ip) ?? 0) + 1);
     socket.on('error', () => socket.destroy());
     socket.on('close', () => { sockets.delete(socket as tls.TLSSocket); const count = (perIp.get(ip) ?? 1) - 1; if (count) perIp.set(ip, count); else perIp.delete(ip); });
   });
-  const status = () => ({schema:1, sampledAt:new Date().toISOString(), uptimeSeconds:Math.floor((Date.now()-started)/1000), healthy:!failed, failure:lastFailure, connections:sockets.size, rooms:rooms.size, members:members.size, registry:registry?.summary(), counters:{...counters}, limits:{connections:64,perIp:12,rooms:32,membersPerRoom:9,rememberedPerGroup:64}, eventLoopDelayMs:{mean:Number.isFinite(lag.mean)?lag.mean/1e6:0,p99:lag.percentile(99)/1e6,max:lag.max/1e6}, budget:budget.snapshot?.()});
+  const status = () => ({schema:1, sampledAt:new Date().toISOString(), uptimeSeconds:Math.floor((Date.now()-started)/1000), healthy:!failed, failure:lastFailure, connections:sockets.size, rooms:rooms.size, members:members.size, controlConnections:controls.size, awaitingCommand:awaitingCommand.size, pendingTls:Math.max(0,sockets.size-members.size-controls.size-awaitingCommand.size), registry:registry?.summary(), counters:{...counters}, limits:{connections:connectionLimit,groupConnections:groupConnectionLimit,perIp:12,rooms:32,membersPerRoom:9,rememberedPerGroup:64}, eventLoopDelayMs:{mean:Number.isFinite(lag.mean)?lag.mean/1e6:0,p99:lag.percentile(99)/1e6,max:lag.max/1e6}, budget:budget.snapshot?.()});
   Object.assign(server,{relayStatus:status});
   let writingStatus = false;
   const publishStatus = async () => {
@@ -300,7 +320,7 @@ export function createRelay(options: tls.TlsOptions, budget: {take(bytes: number
   const statusTimer = statusFile ? setInterval(() => { void publishStatus(); },10000).unref() : undefined;
   server.on('close', () => { if(statusTimer)clearInterval(statusTimer);lag.disable();void publishStatus(); });
   server.on('listening', () => { void publishStatus(); });
-  server.on('tlsClientError', () => { counters.tlsErrors++; });
+  server.on('tlsClientError', (_error, socket) => { counters.tlsErrors++;socket.destroy(); });
   return server;
 }
 

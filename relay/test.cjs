@@ -195,7 +195,7 @@ test('private health snapshot contains only aggregate operational data', {skip:!
  try {
   server.listen(0,'127.0.0.1');await once(server,'listening');
   for(let i=0;i<50&&!fs.existsSync(file);i++)await new Promise(r=>setTimeout(r,20));
-  const status=JSON.parse(fs.readFileSync(file));assert.equal(status.healthy,true);assert.equal(status.limits.connections,64);assert(status.eventLoopDelayMs);
+  const status=JSON.parse(fs.readFileSync(file));assert.equal(status.healthy,true);assert.equal(status.limits.connections,192);assert(status.eventLoopDelayMs);
   const text=JSON.stringify(status);assert(!/owner|token|label|address|position|marker/i.test(text));
  }finally{await new Promise(r=>server.close(r));await new Promise(r=>setTimeout(r,50));fs.rmSync(dir,{recursive:true});}
 });
@@ -210,9 +210,9 @@ test('connection capacity and shared-IP limits stay bounded under a synthetic TL
  try {
   server.listen(0,'127.0.0.1');await once(server,'listening');
   for(let i=0;i<12;i++)await open('127.0.0.1');await open('127.0.0.1',false);
-  for(let i=12;i<64;i++)await open('127.0.0.'+(Math.floor(i/12)+1));
-  assert.equal(server.relayStatus().connections,64);await open('127.0.0.7',false);
-  const status=server.relayStatus();assert.equal(status.connections,64);assert.equal(status.counters.rejectedPerIp,1);assert.equal(status.counters.rejectedCapacity,1);
+  await Promise.all(Array.from({length:180},(_,j)=>{const i=j+12;return open('127.0.0.'+(Math.floor(i/12)+1));}));
+  assert.equal(server.relayStatus().connections,192);await open('127.0.0.17',false);
+  const status=server.relayStatus();assert.equal(status.connections,192);assert.equal(status.counters.rejectedPerIp,1);assert.equal(status.counters.rejectedCapacity,1);
  }finally{for(const c of clients)c.destroy();await new Promise(r=>server.close(r));}
 });
 

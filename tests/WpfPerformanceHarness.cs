@@ -285,7 +285,7 @@ class WpfPreviewHarness {
    var localization=assembly.GetType("ScumMiniMap.Localization");var languageProperty=localization.GetProperty("Current");var originalLanguage=languageProperty.GetValue(null,null);var getLocalized=localization.GetMethod("Get");
    foreach(var languageValue in Enum.GetValues(assembly.GetType("ScumMiniMap.AppLanguage"))) {
     languageProperty.SetValue(null,languageValue,null);Call(runtime,"Refresh");Check((string)floatingSettings.ToolTip==(string)getLocalized.Invoke(null,new object[]{"Settings"})&&(string)floatingHelp.ToolTip==(string)getLocalized.Invoke(null,new object[]{"OpenStartupGuide"})&&(string)floatingDeaths.ToolTip==(string)getLocalized.Invoke(null,new object[]{"ClearDeathMarkers"}),"Floating tooltip language updates immediately: "+languageValue);
-    var guide=(Window)Call(runtime,"BuildOnboarding",0);try {var languageSelector=Children(guide).OfType<ComboBox>().Single();languageSelector.SelectedIndex=0;languageSelector.SelectedIndex=Convert.ToInt32(languageValue);Check(Children(guide).OfType<TextBlock>().Any(t=>t.Text==(string)getLocalized.Invoke(null,new object[]{"WpfGettingStarted"}))&&Children(guide).OfType<TextBlock>().Any(t=>t.Text==(string)getLocalized.Invoke(null,new object[]{"GuideChecklistIntro"})),"Setup guide refreshes translated headings and current POI defaults: "+languageValue); }finally {guide.Close();}
+    var guide=(Window)Call(runtime,"BuildOnboarding",0);try {var languageSelector=Children(guide).OfType<ComboBox>().Single();languageSelector.SelectedIndex=0;languageSelector.SelectedIndex=Convert.ToInt32(languageValue);Check(Children(guide).OfType<TextBlock>().Any(t=>t.Text==(string)getLocalized.Invoke(null,new object[]{"WpfGettingStarted"}))&&Children(guide).OfType<TextBlock>().Any(t=>t.Tag as string=="guide-current-key"),"Setup guide refreshes translated headings and current POI defaults: "+languageValue); }finally {guide.Close();}
    }
    languageProperty.SetValue(null,originalLanguage,null);Call(runtime,"Refresh");
    var foregroundBeforeMap=(IntPtr)foregroundMethod.Invoke(null,null);
@@ -336,14 +336,14 @@ class WpfPreviewHarness {
    }finally {colourSetup.Close();}
    var sharingSetup=(Window)Call(runtime,"BuildOnboarding",4);try {Check(Children(sharingSetup).OfType<Button>().Any(button=>(button.Tag as string)=="setup-private-positions")&&Children(sharingSetup).OfType<TextBlock>().Any(text=>text.Text==(string)getLocalized.Invoke(null,new object[]{"SetupSharingVisibility"})),"Setup offers private Host/Join configuration and explains player visibility pills");}finally {sharingSetup.Close();}
    var trackingSetup=(Window)Call(runtime,"BuildOnboarding",3);try {Check(Children(trackingSetup).OfType<Expander>().All(e=>!e.IsExpanded)&&!Children(trackingSetup).OfType<Button>().Any(b=>(b.Tag as string)=="open-admin-commands")&&Children(trackingSetup).OfType<TextBlock>().Any(t=>t.Text==(string)getLocalized.Invoke(null,new object[]{"SetupTrackingHelp"})),"Simple tracking has a short explanation and collapsed detailed controls without unrelated admin tools");}finally {trackingSetup.Close();}
-   var groupSetup=(Window)Call(runtime,"BuildOnboarding",4);try {Check(Children(groupSetup).OfType<TextBlock>().Any(text=>text.Text==(string)getLocalized.Invoke(null,new object[]{"PrivateGroupHelp"})),"First-time setup explains persistent codes, owner refresh and multiple groups");}finally {groupSetup.Close();}
    var checklistSetup=(Window)Call(runtime,"BuildOnboarding",0);try {
     var next=Children(checklistSetup).OfType<Button>().Single(b=>(b.Tag as string)=="setup-next");
-    Check(!next.IsEnabled,"Setup Next stays disabled until all checklist lines are acknowledged");
-    var future=Children(checklistSetup).OfType<Button>().Single(b=>(b.Content as string??"").StartsWith("5    "));future.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-    Check(Children(checklistSetup).Contains(next),"Unvisited sidebar pages cannot bypass the checklist");
-    foreach(var check in Children(checklistSetup).OfType<CheckBox>().Where(c=>(c.Tag as string??"").StartsWith("guide-read-")).ToArray()) {check.IsChecked=true;check.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));}
-    Check(next.IsEnabled,"Acknowledging all setup checklist lines enables a normal Next button");
+    var done=Children(checklistSetup).OfType<Button>().Single(b=>(b.Tag as string)=="setup-done");
+    Check(!next.IsEnabled&&!done.IsEnabled,"Optional setup and Done wait for key confirmation");
+    Check(!Children(checklistSetup).OfType<Button>().Any(b=>(b.Tag as string)=="setup-step-4"),"Optional pages are hidden until the user continues");
+    var check=Children(checklistSetup).OfType<CheckBox>().Single(c=>(c.Tag as string)=="setup-key-confirm");
+    check.IsChecked=true;check.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+    Check(next.IsEnabled&&done.IsEnabled,"Confirming the key enables both choices");
     next.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));var after=string.Join("|",Children(checklistSetup).OfType<TextBlock>().Select(t=>t.Text));
     Check(!Children(checklistSetup).Contains(next),"One normal Next click advances setup without a timed hold");
     next.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Check(after==string.Join("|",Children(checklistSetup).OfType<TextBlock>().Select(t=>t.Text)),"A stale queued Next click cannot skip another setup page");

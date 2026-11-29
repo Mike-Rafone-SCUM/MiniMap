@@ -39,7 +39,7 @@ class SquadUiTests {
                 var control=(System.Windows.Forms.Control)Get(setting,"Control");bool replaced=(string)Get(setting,"GroupKey")=="ShortcutHeading"&&control is System.Windows.Forms.Panel||control.Text=="Getting Started Guide..."||control.Text=="SCUM and MiniMap key rebinding wizard...";
                 Check(replaced||assigned.ContainsKey(setting)&&assigned[setting]==(int)category.Invoke(null,new[]{setting}),"Existing setting is retained or has a direct guide/binding replacement: "+Get(setting,"GroupKey")+" / "+control.Text);
             }
-            select(1);Check(Children(window).OfType<Button>().Count(b=>b.MinWidth==88)==19,"Shortcuts retains all sixteen MiniMap actions and three SCUM bindings");
+            select(1);Check(Children(window).OfType<Button>().Count(b=>b.MinWidth==88)==20,"Shortcuts retains all seventeen MiniMap actions and three SCUM bindings");
             select(3);var input=Children(window).OfType<TextBox>().First(t=>t.Resources.Contains("commit-number"));string valid=input.Text;input.Text="invalid";select(0);
             Check(((ListBoxItem)nav.SelectedItem).Tag as string=="settings-category:3"&&input.Text=="invalid"&&System.Windows.Automation.AutomationProperties.GetItemStatus(input).Length>0,"Category switching retains and explains invalid numeric edits");
             var tracking=Children(window).OfType<Expander>().Single(e=>e.Tag as string=="settings-section:SecTrackingZoom");tracking.IsExpanded=false;select(0);
@@ -510,13 +510,15 @@ class SquadUiTests {
             var captureTimer=new DispatcherTimer {Interval=TimeSpan.FromMilliseconds(100)};
             captureTimer.Tick+=(s,e)=> {
                 captureTimer.Stop();var captureWindow=Application.Current.Windows.OfType<Window>().Single(w=>w!=settings&&w.Title=="SCUM map key");
-                runtime.GetType().Assembly.GetType("ScumMiniMap.PhysicalKeyCapture").GetMethod("Observe",BindingFlags.Static|BindingFlags.NonPublic).Invoke(null,new object[]{0x79,0x44u,0x10u});
-                PressKey(captureWindow,Key.F10);captured=true;
+                try {
+                    runtime.GetType().Assembly.GetType("ScumMiniMap.PhysicalKeyCapture").GetMethod("Observe",BindingFlags.Static|BindingFlags.NonPublic).Invoke(null,new object[]{0x78,0x43u,0x10u});
+                    PressKey(captureWindow,Key.F9);captured=true;
+                }finally {if(captureWindow.IsVisible)captureWindow.Close();}
             };
             captureTimer.Start();try {
                 Children(settings).OfType<Button>().Single(c=>c.Tag as string=="game-binding-0").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                Check(captured&&(int)Get(Call(engine,"WpfSnapshot",false),"MapKey")==0x79,"Map key capture applies the chosen binding through the settings UI");
-                Check(Children(settings).OfType<Button>().Single(c=>c.Tag as string=="game-binding-0").Content as string=="F10","Map binding label refreshes after capture");
+                Check(captured&&(int)Get(Call(engine,"WpfSnapshot",false),"MapKey")==0x78,"Map key capture applies the chosen binding through the settings UI");
+                Check(Children(settings).OfType<Button>().Single(c=>c.Tag as string=="game-binding-0").Content as string=="F9","Map binding label refreshes after capture");
             }finally {captureTimer.Stop();Call(engine,"WpfGameBind",0,Get(oldBinding,"MapKey"),Get(oldBinding,"MapScan"));}
         }finally { settings.Close(); }
         using(var parent=new System.Windows.Forms.FlowLayoutPanel())using(var combo=new System.Windows.Forms.ComboBox()) {
@@ -756,42 +758,32 @@ class SquadUiTests {
             Set(engine,"diagnosticMode",false);try {Call(engine,"WpfSave");}finally {Set(engine,"diagnosticMode",true);}Call(engine,"LoadSettings");Check((bool)needsWizard.GetValue(engine,null)&&File.ReadAllText(Path.Combine(folder,"settings.ini")).Contains("OnboardingVersion="),"Saving preferences before completing first setup still requires configuration after restart");
             Set(engine,"wpfOnboardingVersion","0.0.1");Set(engine,"isFirstLaunch",true);Check((bool)needsWizard.GetValue(engine,null),"First install requires full configuration even when automatic update guidance is disabled");Set(engine,"isFirstLaunch",false);
             Set(engine,"diagnosticMode",false);try {Call(engine,"WpfSetHideOnboardingGuide",false);}finally {Set(engine,"diagnosticMode",true);}Check((bool)needsWizard.GetValue(engine,null),"Turning automatic guidance back on restores the pending update prompt");Set(engine,"wpfOnboardingVersion",completedVersion);
-            var tutorial=(Window)Call(runtime,"BuildFirstTimeGuide");
+            Call(engine,"WpfSingleCopyKey",true);
+            var quick=(Window)Call(runtime,"BuildOnboarding",0);quick.Show();Pump();
             try {
-                Action<int,bool> mark=(index,value)=> {var box=Children(tutorial).OfType<CheckBox>().Single(c=>c.Tag as string=="guide-read-"+index);box.IsChecked=value;box.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));};
-                Func<Button> done=()=>Children(tutorial).OfType<Button>().Single(b=>b.Tag as string=="guide-done");
-                Check(Children(tutorial).OfType<CheckBox>().Count(c=>(c.Tag as string??"").StartsWith("guide-read-"))==6&&!done().IsEnabled,"Getting-started guide has six readable acknowledgements and waits for them");
-                Check(!Children(tutorial).OfType<Button>().Any(b=>b.Tag as string=="guide-capture-copy"||b.Tag as string=="guide-use-numpad"),"Default number-pad users have no rebinding action to perform");
-                Check(Children(tutorial).OfType<TextBlock>().Any(t=>t.Text.Contains("do not need to change"))&&Children(tutorial).OfType<TextBlock>().Where(t=>t.Text.Contains("Copy Location")).All(t=>t.TextWrapping==TextWrapping.Wrap||t.Tag as string=="guide-current-key"),"Number-pad instructions explicitly say to leave MiniMap's default key alone");
-                for(int i=0;i<6;i++)mark(i,true);Check(done().IsEnabled,"Reading every line enables Done");mark(0,false);Check(!done().IsEnabled,"Unchecking a line disables completion again");mark(0,true);
-                tutorial.ShowActivated=false;tutorial.WindowStartupLocation=WindowStartupLocation.Manual;tutorial.Left=-32000;tutorial.Top=-32000;tutorial.Show();tutorial.UpdateLayout();Capture(tutorial,Path.Combine(folder,"guide-numpad.png"));
-                int beforeKey=(int)Get(engine,"scumCopyKey");
-                Children(tutorial).OfType<RadioButton>().Single(b=>b.Tag as string=="guide-no-numpad").IsChecked=true;
-                Check(!done().IsEnabled&&(int)Get(engine,"scumCopyKey")==beforeKey,"Selecting no number pad resets key acknowledgements without silently changing bindings");
-                var captureCopy=Children(tutorial).OfType<Button>().Single(b=>b.Tag as string=="guide-capture-copy");Check(!captureCopy.IsEnabled,"No-number-pad path asks users to set SCUM first");mark(2,true);
-                captureCopy=Children(tutorial).OfType<Button>().Single(b=>b.Tag as string=="guide-capture-copy");Check(captureCopy.IsEnabled,"Acknowledging SCUM's key enables the in-guide MiniMap capture button");
-                var captureTimer=new DispatcherTimer {Interval=TimeSpan.FromMilliseconds(150)};bool captured=false;captureTimer.Tick+=(sender,e)=> {captureTimer.Stop();var captureWindow=Application.Current.Windows.OfType<Window>().Single(w=>w!=tutorial&&w.Title=="Copy Coordinate Key");Call(engine,"WpfGameBind",2,0x76,0);captured=true;captureWindow.Close();};captureTimer.Start();
-                captureCopy.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Check(captured&&Children(tutorial).OfType<TextBlock>().Any(t=>t.Tag as string=="guide-current-key"&&t.Text.Contains("F7")),"Actual guide capture button opens key capture and refreshes the chosen MiniMap key");
-                for(int i=0;i<6;i++)mark(i,true);Check(done().IsEnabled,"No-number-pad path completes after matching MiniMap and acknowledging each line");
-                Check(!Children(tutorial).OfType<CheckBox>().Any(c=>c.Tag as string=="guide-dont-show"),"Required setup offers no don't-show-again bypass");
-                tutorial.UpdateLayout();Capture(tutorial,Path.Combine(folder,"guide-no-numpad.png"));Call(engine,"WpfGameBind",2,beforeKey,0);
-            }finally { tutorial.Close(); }
-            var tutorialWizard=(Window)Call(runtime,"BuildOnboarding",0);try { Check(Children(tutorialWizard).OfType<CheckBox>().Count(c=>(c.Tag as string??"").StartsWith("guide-read-"))==6,"Detailed first-time setup uses the same accessible checklist"); }finally { tutorialWizard.Close(); }
+                var done=Children(quick).OfType<Button>().Single(b=>b.Tag as string=="setup-done");
+                var next=Children(quick).OfType<Button>().Single(b=>b.Tag as string=="setup-next");
+                var confirm=Children(quick).OfType<CheckBox>().Single(c=>c.Tag as string=="setup-key-confirm");
+                Check(!done.IsEnabled&&!next.IsEnabled,"Both setup paths wait for key confirmation");
+                confirm.IsChecked=true;confirm.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Check(done.IsEnabled&&next.IsEnabled,"One key confirmation enables Done and optional setup");
+                done.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Check(!(bool)needsWizard.GetValue(engine,null),"Done on the key page completes setup without visiting optional pages");
+            }finally { if(quick.IsVisible)quick.Close(); }
             Set(engine,"wpfOnboardingVersion","");Set(engine,"isFirstLaunch",true);
             var guideSettings=(Window)Call(runtime,"BuildSettings",0);guideSettings.ContentRendered+=(s,e)=>Children(guideSettings).OfType<Button>().Single(b=>b.Tag as string=="first-time-guide").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Call(runtime,"Modal",guideSettings);Pump();var switchingGuide=(Window)Get(runtime,"setupWindow");
             Check(!guideSettings.IsVisible&&switchingGuide!=null&&switchingGuide.IsEnabled,"Actual Settings guide button closes its modal parent before showing interactive setup");
             Check(switchingGuide.IsVisible&&switchingGuide.Topmost&&switchingGuide.Owner==null&&switchingGuide.ShowInTaskbar&&switchingGuide.WindowStyle==WindowStyle.SingleBorderWindow,"Setup opens above the game while retaining modeless taskbar/minimize controls and no map owner");
-            var rememberedTick=Children(switchingGuide).OfType<CheckBox>().Single(c=>c.Tag as string=="guide-read-0");rememberedTick.IsChecked=true;rememberedTick.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            var rememberedTick=Children(switchingGuide).OfType<CheckBox>().Single(c=>c.Tag as string=="setup-key-confirm");rememberedTick.IsChecked=true;rememberedTick.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             double movedGuideLeft=switchingGuide.Left+40,movedGuideTop=switchingGuide.Top+30;switchingGuide.Left=movedGuideLeft;switchingGuide.Top=movedGuideTop;switchingGuide.WindowState=WindowState.Minimized;
             Call(runtime,"SetSetupInputFocus",true);Check((bool)Get(engine,"panelOpening"),"Focused setup protects its own controls from game shortcuts");
             Call(runtime,"SetSetupInputFocus",false);Check(!switchingGuide.Topmost&&!(bool)Get(engine,"panelOpening")&&!(bool)Get(engine,"shortcutCaptureOpen")&&switchingGuide.IsVisible,"Switching away leaves setup open and releases topmost status, game input and coordinate tracking");
-            Call(runtime,"ShowSetupWindow",false);Check(Object.ReferenceEquals(switchingGuide,Get(runtime,"setupWindow"))&&rememberedTick.IsChecked==true,"Returning to setup reuses the same window and keeps checklist progress");
+            Call(runtime,"ShowSetupWindow",false);Check(Object.ReferenceEquals(switchingGuide,Get(runtime,"setupWindow"))&&rememberedTick.IsChecked==true,"Returning to setup reuses the same window and keeps key confirmation");
             Check(switchingGuide.WindowState==WindowState.Normal&&switchingGuide.Left==movedGuideLeft&&switchingGuide.Top==movedGuideTop,"Setup can be moved aside, minimized and restored without resetting its position");
             string beforeSetupVersion=(string)Get(engine,"wpfOnboardingVersion");
-            foreach(var read in Children(switchingGuide).OfType<CheckBox>().Where(c=>(c.Tag as string??"").StartsWith("guide-read-")).ToArray()) {read.IsChecked=true;read.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));}
             for(int page=0;page<1;page++)Children(switchingGuide).OfType<Button>().Single(b=>b.Tag as string=="setup-next").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            Check(switchingGuide.IsVisible&&Children(switchingGuide).OfType<FrameworkElement>().Any(c=>c.Tag as string=="setup-preview")&&Children(switchingGuide).OfType<ComboBox>().Any(c=>c.Tag as string=="minimap-shape"),"Actual first-time setup continues from the checklist into editable Appearance with a live preview");
+            Check(switchingGuide.IsVisible&&Children(switchingGuide).OfType<FrameworkElement>().Any(c=>c.Tag as string=="setup-preview")&&Children(switchingGuide).OfType<ComboBox>().Any(c=>c.Tag as string=="minimap-shape"),"Actual first-time setup continues from key confirmation into editable Appearance with a live preview");
             Check(!Children(switchingGuide).OfType<FrameworkElement>().Any(c=>(c.Tag as string??"").StartsWith("setup-tour-")),"Full configuration has no arrow overlay or walkthrough coach");
             switchingGuide.UpdateLayout();Capture(switchingGuide,Path.Combine(folder,"setup-appearance.png"));
             Children(switchingGuide).OfType<Button>().Single(b=>b.Tag as string=="setup-next").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -800,7 +792,7 @@ class SquadUiTests {
             Check(Children(switchingGuide).OfType<TextBox>().Any(c=>c.Tag as string=="setting-number"),"First-time setup includes tracking and zoom settings");
             Children(switchingGuide).OfType<Button>().Single(b=>b.Tag as string=="setup-next").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Check(Children(switchingGuide).OfType<Button>().Any(b=>b.Tag as string=="setup-private-positions")&&(string)Get(engine,"wpfOnboardingVersion")==beforeSetupVersion,"First-time setup reaches sharing without marking completion before the final Done button");
-            Children(switchingGuide).OfType<Button>().Single(b=>b.Tag as string=="setup-next").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Check(!switchingGuide.IsVisible&&!(bool)needsWizard.GetValue(engine,null)&&!(bool)Get(engine,"isFirstLaunch"),"Only final Done completes the full first-install configuration");
+            Children(switchingGuide).OfType<Button>().Single(b=>b.Tag as string=="setup-next").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Check(!switchingGuide.IsVisible&&!(bool)needsWizard.GetValue(engine,null)&&!(bool)Get(engine,"isFirstLaunch"),"Done on the optional Squad GPS page completes setup");
             var adminAction=Enum.Parse(asm.GetType("ScumMiniMap.AppControlAction"),"AdminCommands");
             var trayAdmin=((System.Windows.Forms.ContextMenuStrip)Get(engine,"trayMenu")).Items.Cast<System.Windows.Forms.ToolStripItem>().Single(item=>item.Text=="Admin commands");
             trayAdmin.PerformClick();Pump();

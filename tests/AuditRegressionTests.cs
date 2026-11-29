@@ -118,6 +118,16 @@ static class AuditRegressionTests {
                 Field(window,"routeHistoryColor").SetValue(window,Color.Black);Call(window,"LoadSettings");
                 Check(((Color)Field(window,"routeHistoryColor").GetValue(window)).ToArgb()==ColorTranslator.FromHtml("#E14579").ToArgb(),"Route history colour survives a real settings save/load round trip");
                 Check((int)Field(window,"fullMapOpacity").GetValue(window)==0,"Fully transparent tactical opacity survives settings save/load");
+                string settingsFile=(string)Field(window,"settingsPath").GetValue(window);
+                byte[] savedSettings=File.ReadAllBytes(settingsFile);
+                window.WindowState=FormWindowState.Normal;Field(window,"diagnosticMode").SetValue(window,false);
+                try {
+                    using(var locked=new FileStream(settingsFile,FileMode.Open,FileAccess.Read,FileShare.Read))Call(window,"DismissSettings");
+                    Check(window.WindowState==FormWindowState.Normal,"Legacy Settings remains open when Done cannot save");
+                    Check(Convert.ToBase64String(File.ReadAllBytes(settingsFile))==Convert.ToBase64String(savedSettings),"Failed Settings dismissal preserves the saved profile");
+                    Call(window,"DismissSettings");
+                    Check(window.WindowState==FormWindowState.Minimized,"Legacy Settings can close after a successful save retry");
+                } finally { Field(window,"diagnosticMode").SetValue(window,true); }
                 Call(window,"BuildSettingsPanel");
                 Control settings=(Control)Field(window,"bar").GetValue(window);
                 var minimum=SettingNumber(settings,"AutoZoomMin");

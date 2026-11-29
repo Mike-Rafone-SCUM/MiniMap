@@ -29,22 +29,23 @@ by the opaque relay, so the host sees temporary connection IDs instead. The
 host and newer clients should update to display names and protect the host row.
 The durable registry and traffic ledger formats remain unchanged.
 
-Node.js 22, TypeScript ES2022, no runtime dependencies. Build with TypeScript and
-Node types installed in the companion workspace:
+Node.js 22 or later, TypeScript ES2022, no runtime dependencies. Install the pinned
+development dependencies and run the build and tests from this folder:
 
 ```powershell
-node ../../../ScumServer_Companion/node_modules/typescript/bin/tsc server.ts --target ES2022 --module commonjs --strict --types node --typeRoots ../../../ScumServer_Companion/node_modules/@types --outDir dist --skipLibCheck
-node --test test.cjs
+npm ci
+npm test
 ```
 
-Run commands from this folder. Transport tests also need `TEST_KEY` and
+`npm run build` compiles the relay without running tests. Transport tests also need `TEST_KEY` and
 `TEST_CERT` pointing to a synthetic TLS fixture. They skip without those variables.
 `tests/Test-RelayIntegration.ps1` in the application runs real C# clients against
 the configured service; use `-Address` and `-Port` for a local SSH test tunnel.
 
 On Linux, install compiled `dist/server.js`, a TLS certificate (`server.crt`) and
-its root-readable key (`server.key`) in `/opt/minimap-relay`. Install the supplied
-systemd unit in `/etc/systemd/system`. It loads the private key with systemd
+its root-readable key (`server.key`) in `/opt/minimap-relay`. The production
+systemd unit is private operator tooling and is not included in this source bundle.
+The deployment unit loads the private key with systemd
 credentials and runs with a dynamic unprivileged user, filesystem restrictions,
 128 MB memory and a 20% CPU quota. Initialize `budget.json` explicitly in its
 `StateDirectory` before first start with the current UTC month and zero reserved
