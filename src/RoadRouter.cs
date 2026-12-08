@@ -29,7 +29,7 @@ namespace ScumMiniMap {
                 bits=data;
             }
         }
-        internal bool IsWaterForPresentation(float x,float y) { return Water(x,y); }
+        internal bool IsWaterForPresentation(float x,float y) { return bits!=null && Water(x,y); }
         bool Water(float x,float y) {
             if(float.IsNaN(x)||float.IsNaN(y)||x<0||y<0||x>=1||y>=1) return true;
             int index=(int)(y*height)*width+(int)(x*width);
@@ -126,6 +126,7 @@ namespace ScumMiniMap {
         private double[] gScores;
         private HalfEdge[] cameFrom;
         private uint[] visitedEpoch;
+        private uint[] closedEpoch;
         private uint currentEpoch;
         private MinHeap pq;
 
@@ -271,7 +272,10 @@ namespace ScumMiniMap {
             gScores = new double[totalNodes];
             cameFrom = new HalfEdge[totalNodes];
             visitedEpoch = new uint[totalNodes];
+            closedEpoch = new uint[totalNodes];
             currentEpoch = 1;
+            nodesList = null;
+            spatialGridList = null;
             pq = new MinHeap(1024);
 
             IsLoaded = true;
@@ -415,7 +419,6 @@ namespace ScumMiniMap {
             int maxRadius = Math.Max(1, (int)Math.Ceiling(maxSearchMeters / (15220.0 / gridRes)));
 
             for (int r = 0; r <= maxRadius; r++) {
-                bool foundInRing = false;
                 for (int dx = -r; dx <= r; dx++) {
                     for (int dy = -r; dy <= r; dy++) {
                         if (Math.Abs(dx) != r && Math.Abs(dy) != r) continue;
@@ -461,7 +464,6 @@ namespace ScumMiniMap {
                             }
 
                             if (bestEdgeDist <= maxSearchMeters) {
-                                foundInRing = true;
                                 int ins = 0;
                                 while (ins < results.Count && results[ins].DistanceMeters <= bestEdgeDist) ins++;
                                 if (ins < maxCandidates) {
@@ -472,7 +474,7 @@ namespace ScumMiniMap {
                         }
                     }
                 }
-                if (foundInRing && results.Count >= maxCandidates && r >= 2 &&
+                if (results.Count >= maxCandidates && r >= 2 &&
                     results[results.Count-1].DistanceMeters <= (r-1)*(15216.18/gridRes)) break;
             }
 
@@ -646,7 +648,7 @@ namespace ScumMiniMap {
             int reached=-1;bool endAtU=true;
             var line=new List<PointF>();var junctions=new List<int>();
             lock(searchLock) {
-                currentEpoch++;if(currentEpoch==0) { Array.Clear(visitedEpoch,0,visitedEpoch.Length);currentEpoch=1; }
+                currentEpoch++;if(currentEpoch==0) { Array.Clear(visitedEpoch,0,visitedEpoch.Length);Array.Clear(closedEpoch,0,closedEpoch.Length);currentEpoch=1; }
                 pq.Clear();
                 int[] roots={first.U,first.V};double[] rootLengths={startU,startV};
                 for(int i=0;i<2;i++) {
@@ -658,7 +660,10 @@ namespace ScumMiniMap {
                 // The destination is a virtual point inside its edge. Include its
                 // remaining edge cost before choosing which endpoint wins.
                 while(pq.Count>0&&pq.Minimum<best) {
-                    int current=pq.Pop();double currentCost=gScores[current];
+                    int current=pq.Pop();
+                    if(closedEpoch[current]==currentEpoch)continue;
+                    closedEpoch[current]=currentEpoch;
+                    double currentCost=gScores[current];
                     if(current==last.U||current==last.V) {
                         bool atU=current==last.U&&(last.U!=last.V||endU<=endV);
                         double cost=currentCost+Cost(last,atU?endU:endV,mode);

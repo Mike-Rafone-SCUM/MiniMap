@@ -102,6 +102,11 @@ namespace ScumMiniMap {
 
         static bool SteamId(string text) { return text.Length==17 && AsciiDigits(text); }
 
+        const string LocationNumberPattern=@"([+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+))";
+        const string LocationVectorPattern=@"X="+LocationNumberPattern+@" +Y="+LocationNumberPattern+@" +Z="+LocationNumberPattern;
+        static readonly Regex TransformRegex=new Regex(@"^\{"+LocationVectorPattern+@"\|P="+LocationNumberPattern+@" +Y="+LocationNumberPattern+@" +R="+LocationNumberPattern+@"\}$",RegexOptions.IgnoreCase|RegexOptions.CultureInvariant,TimeSpan.FromSeconds(1));
+        static readonly Regex KeyedVectorRegex=new Regex("^"+LocationVectorPattern+"$",RegexOptions.IgnoreCase|RegexOptions.CultureInvariant,TimeSpan.FromSeconds(1));
+
         // The editor may supply an unquoted vector/transform; commands always serialize those with quotes.
         internal static string NormalizeLocation(string value) {
             if(value==null || value.Length>512)throw new FormatException(Localization.T("SpawnCartModifierValue","Location"));
@@ -113,13 +118,11 @@ namespace ScumMiniMap {
             }
             if(location.IndexOf('"')>=0 || location.IndexOf('\\')>=0)throw new FormatException(Localization.T("SpawnCartModifierValue","Location"));
             if(!quoted && SteamId(location))return location;
-            const string number=@"([+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+))";
-            string vector=@"X="+number+@" +Y="+number+@" +Z="+number;
-            Match transform=Regex.Match(location,@"^\{"+vector+@"\|P="+number+@" +Y="+number+@" +R="+number+@"\}$",RegexOptions.IgnoreCase|RegexOptions.CultureInvariant);
+            Match transform=TransformRegex.Match(location);
             if(transform.Success)return "\"{X="+LocationNumber(transform.Groups[1].Value)+" Y="+LocationNumber(transform.Groups[2].Value)+
                 " Z="+LocationNumber(transform.Groups[3].Value)+"|P="+LocationNumber(transform.Groups[4].Value)+
                 " Y="+LocationNumber(transform.Groups[5].Value)+" R="+LocationNumber(transform.Groups[6].Value)+"}\"";
-            Match keyed=Regex.Match(location,"^"+vector+"$",RegexOptions.IgnoreCase|RegexOptions.CultureInvariant);
+            Match keyed=KeyedVectorRegex.Match(location);
             if(keyed.Success)return "\"X="+LocationNumber(keyed.Groups[1].Value)+" Y="+LocationNumber(keyed.Groups[2].Value)+" Z="+LocationNumber(keyed.Groups[3].Value)+"\"";
             if(!quoted) {
                 string[] coordinates=location.Split(new[]{' '},StringSplitOptions.RemoveEmptyEntries);

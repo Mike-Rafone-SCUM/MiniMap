@@ -34,7 +34,16 @@ namespace ScumMiniMap {
         }
         bool Alive(SharedMapMarker m,string owner) {
             string key=owner+":"+m.Id;DateTime first;
-            if(!firstPings.TryGetValue(key,out first)) { if(firstPings.Count>=2048)return false;firstPings[key]=first=clock(); }
+            if(!firstPings.TryGetValue(key,out first)) {
+                string prefix=owner+":";
+                int ownerCount=0;foreach(var k in firstPings.Keys)if(k.StartsWith(prefix,StringComparison.Ordinal))ownerCount++;
+                if(ownerCount>=32)return false;
+                if(firstPings.Count>=2048) {
+                    foreach(var expired in firstPings.Where(p=>clock()-p.Value>=TimeSpan.FromSeconds(PingSeconds)).Select(p=>p.Key).ToArray())firstPings.Remove(expired);
+                    if(firstPings.Count>=2048)return false;
+                }
+                firstPings[key]=first=clock();
+            }
             return clock()-first<TimeSpan.FromSeconds(PingSeconds)&&clock()>=first;
         }
         internal SharedMapMarker[] Receive(IEnumerable<SharedMapMarker> markers) {

@@ -805,6 +805,33 @@ SidebarScrollHint|Sivupalkki: rulla tai vierityspalkki
 SidebarExitHint|{0} / Esc: sulje koko kartta
 HistoryEnabled|Sijaintihistoria
 HistoryHover|Näytä historian aika osoitettaessa
+AlreadyRunningMsg|SCUM MiniMap on jo käynnissä. Etsi sen kuvake Windowsin ilmaisinalueelta (kellon vierestä) avataksesi asetukset tai kartan.
+ConfirmRemoveAdminCommand|Poistetaanko ylläpitokomento ""{0}""?
+ConfirmTeleportHere|Tuodaanko {0} sijaintiisi?
+PresetOtherMap|Tämä esiasetus kuuluu toiselle kartalle.
+PresetNameRequired|Anna nimi tälle karttaesiasetukselle.
+PresetLimitReached|Voit tallentaa enintään 24 esiasetusta. Poista ensin käyttämätön esiasetus.
+GroupKicked|Ryhmän omistaja katkaisi yhteyden — valitse Yhdistä liittyäksesi uudelleen.
+PasteCode|Liitä koodi
+ShowCode|Näytä koodi
+GroupForgetOwnerConfirm|Unohdetaanko ""{0}"" tällä tietokoneella? Koska loit tämän ryhmän, unohtaminen poistaa omistajan hallintaoikeudet pysyvästi tältä tietokoneelta. Tallenna kutsukoodi ensin.
+GroupDisconnectConfirm|Katkaistaanko pelaajan {0} yhteys ryhmästä? Hän voi yhdistää uudelleen koodilla, ellet päivitä koodia.
+SetupQuickKeyTitle|Aseta seurantanäppäin
+SetupQuickKeyIntro|Aseta sama näppäin SCUMissa ja MiniMapissa, jotta merkkisi seuraa sinua pelissä.
+SetupQuickKeyChoose|Valitse yksi näppäin
+SetupQuickKeyInstructions|Avaa SCUMissa Options → Mouse & Keyboard → Controls → UI → Copy Location. Aseta sama näppäin ja valitse Apply. Paina sitä pelissä kerran tarkistaaksesi koordinaattien kopioinnin.
+SetupQuickKeyConfirm|Asetin saman näppäimen SCUMissa ja tarkistin, että se kopioi sijaintini.
+SetupContinueMore|Jatka ulkoasuun ja ominaisuuksiin
+SetupSquadIntro|Näe ryhmäsi kartalla ja jaa oma sijaintisi. Pelaatko yksin? Ohita tämä vaihe valitsemalla Valmis.
+SetupSquadHostHelp|Anna ryhmän nimi ja nimi, jonka ryhmäläiset näkevät. Jaa kutsukoodi sitten yksityisesti.
+SetupSquadJoinHelp|Pyydä ryhmän isännältä kutsukoodi. Anna nimesi ja liitä koodi.
+SetupSquadGroupName|Ryhmän nimi
+SetupSquadPlayerName|Pelaajan nimi
+SetupSquadLeaderName|Ryhmänjohtajan nimi
+SetupSquadJoinButton|Liity ryhmään
+SetupSquadCreatedHelp|Ryhmä luotu. Kopioi kutsukoodi ja lähetä se yksityisesti ystävillesi.
+SetupSquadHostChoice|Haluan luoda ryhmän
+SetupSquadJoinChoice|Haluan liittyä ryhmään
 ";
         const string FinnishSections=@"Buildings|Rakennukset
 Bunkers|Bunkkerit

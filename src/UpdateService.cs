@@ -294,8 +294,9 @@ namespace ScumMiniMap {
             if(readVersion(staged)<=readVersion(installed))throw new InvalidDataException("The replacement must be a newer stable MiniMap release.");
             if(parent!=null && !string.Equals(parent.ExecutablePath,installed,StringComparison.OrdinalIgnoreCase))
                 throw new IOException("The approved MiniMap path does not match the installation.");
+            string stagedAssetIdentity=UpdatePackage.AssetIdentity(staged);
             using(var requiredAssets=typeof(InstallationAssets).Assembly.GetManifestResourceStream("installation-assets.txt"))
-                if(requiredAssets!=null && UpdatePackage.AssetIdentity(staged)=="")throw new InvalidDataException("The update is missing its installation assets. Use the complete ZIP package.");
+                if(requiredAssets!=null && stagedAssetIdentity=="")throw new InvalidDataException("The update is missing its installation assets. Use the complete ZIP package.");
             string stagedHash=Hash(staged),installedHash=Hash(installed);
             string directory=Path.Combine(Path.GetTempPath(),"ScumMiniMap-update-"+Guid.NewGuid().ToString("N"));
             using(var identity=WindowsIdentity.GetCurrent())
@@ -310,7 +311,7 @@ namespace ScumMiniMap {
                     writer.Write(parent==null?0:parent.ProcessId);writer.Write(parent==null?0:parent.StartTimeUtcTicks);
                     writer.Write(staged);writer.Write(installed);writer.Write(statusPath);writer.Write(stagedHash);writer.Write(installedHash);
                     writer.Write(Hash(helper));
-                    writer.Write(UpdatePackage.AssetIdentity(staged));
+                    writer.Write(stagedAssetIdentity);
                 }
                 var process=launch(CreateHelperStartInfo(helper,config,elevated));
                 if(process==null)throw new IOException("Unable to start the update helper.");

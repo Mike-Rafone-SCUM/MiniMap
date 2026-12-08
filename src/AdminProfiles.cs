@@ -24,7 +24,15 @@ namespace ScumMiniMap {
         static readonly Dictionary<string,Task<string>> names=new Dictionary<string,Task<string>>();
         internal static Task<string> Name(string id) {
             if(Url(id)==null)return Task.FromResult<string>(null);
-            lock(names) { Task<string> found;if(names.TryGetValue(id,out found))return found;return names[id]=Task.Run(()=>FetchName(id)); }
+            lock(names) {
+                Task<string> found;
+                if(names.TryGetValue(id,out found)) {
+                    if(!found.IsCompleted || (found.Status==TaskStatus.RanToCompletion && found.Result!=null))return found;
+                    names.Remove(id);
+                }
+                if(names.Count>=2048)names.Clear();
+                return names[id]=Task.Run(()=>FetchName(id));
+            }
         }
         static async Task<string> FetchName(string id) {
             await slots.WaitAsync();
@@ -327,12 +335,13 @@ namespace ScumMiniMap {
             return report.Kind=="Flags"?Localization.T("ProfileFlagPageImported",report.Page,report.TotalPages):Localization.T("ProfileImportDone",scope);
         }
         void ClearAdminProfileMarkers() { adminProfileMarkers=new List<AdminAsset>().AsReadOnly();adminPlayerRevision++;canvas.Invalidate();overlay.Invalidate(); }
+        static readonly Font AdminTileTitleFont=new Font("Segoe UI",12f,FontStyle.Bold);
         internal static Panel CreateAdminPlayerTile(AdminPlayer player,int vehicles,int flags,Action<string> open,Action<bool> teleport=null,bool onlineNames=false) {
             var tile=new Panel { Name="PlayerTile_"+player.Id,Width=295,Height=260,Margin=new Padding(4),Padding=new Padding(10),BackColor=Color.FromArgb(38,43,49) };
             // Build and style the detached card as one layout transaction. Repeated
             // Dock/Font changes otherwise lay out every intermediate control tree.
             tile.SuspendLayout();
-            var title=new Label { Dock=DockStyle.Top,Height=28,Font=new Font("Segoe UI",12f,FontStyle.Bold),Text=player.Name,AutoEllipsis=true };
+            var title=new Label { Dock=DockStyle.Top,Height=28,Font=AdminTileTitleFont,Text=player.Name,AutoEllipsis=true };
             var identity=new Label { Dock=DockStyle.Fill,Text=player.PlatformName+"\n"+Localization.Get(player.InSnapshot?"PlayersSnapshot":player.Location==null?"ProfileImportedMember":"PlayersHistory")+"\n"+Localization.T("ProfileObservation",player.SeenUtc.ToLocalTime().ToString("g")),AutoEllipsis=true };
             var steam=SteamProfileButton(player.Id,onlineNames);
             var heading=new Panel { Dock=DockStyle.Top,Height=56 };

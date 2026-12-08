@@ -546,17 +546,17 @@ namespace ScumMiniMap {
 
 
 
-                settingsLines.Add("ScumCopyScanCode="+scumCopyScanCode+Environment.NewLine+"ScumMapScanCode="+scumMapScanCode+Environment.NewLine+"ScumChatScanCode="+scumChatScanCode+Environment.NewLine);
-                settingsLines.Add("AutomaticDeathMarkers="+automaticDeathMarkers+Environment.NewLine);
+                settingsLines.AddRange(new[]{"ScumCopyScanCode="+scumCopyScanCode,"ScumMapScanCode="+scumMapScanCode,"ScumChatScanCode="+scumChatScanCode});
+                settingsLines.Add("AutomaticDeathMarkers="+automaticDeathMarkers);
                 settingsLines.Add("RouteMode="+wpfRouteMode);
                 settingsLines.Add("ManualMapPlacement="+WpfManualMap);
                 settingsLines.Add("MapPlacementBounds="+string.Join(",",new[]{WpfMapBounds.X,WpfMapBounds.Y,WpfMapBounds.Width,WpfMapBounds.Height}));
-                settingsLines.Add("RotateMinimap="+wpfRotateMap+Environment.NewLine);
+                settingsLines.Add("RotateMinimap="+wpfRotateMap);
                 settingsLines.Add("OnboardingVersion="+wpfOnboardingVersion);
                 settingsLines.Add("HideOnboardingGuide="+hideOnboardingGuide);
-                settingsLines.Add("PoiClustering="+wpfPoiClustering+Environment.NewLine);
-                settingsLines.Add("AdminToolsEnabled="+adminToolsEnabled+Environment.NewLine+"AdminPanelDismissed="+adminPanelDismissedForFullMap+Environment.NewLine);
-                settingsLines.AddRange(new[]{"WpfDefaultsRevision="+wpfDefaultsRevision,"FullMapOpacity="+fullMapOpacity,"RouteHistoryColor="+ColorTranslator.ToHtml(routeHistoryColor),"SettingsShortcutKey="+settingsShortcutKey,"PinShortcutKey="+pinShortcutKey,"SearchShortcutKey="+searchShortcutKey,"SettingsShortcutScanCode="+settingsShortcutScanCode,"PinShortcutScanCode="+pinShortcutScanCode,"SearchShortcutScanCode="+searchShortcutScanCode});
+                settingsLines.Add("PoiClustering="+wpfPoiClustering);
+                settingsLines.AddRange(new[]{"AdminToolsEnabled="+adminToolsEnabled,"AdminPanelDismissed="+adminPanelDismissedForFullMap});
+                settingsLines.AddRange(new[]{"WpfDefaultsRevision="+wpfDefaultsRevision,"RouteHistoryColor="+ColorTranslator.ToHtml(routeHistoryColor),"SettingsShortcutKey="+settingsShortcutKey,"PinShortcutKey="+pinShortcutKey,"SearchShortcutKey="+searchShortcutKey,"SettingsShortcutScanCode="+settingsShortcutScanCode,"PinShortcutScanCode="+pinShortcutScanCode,"SearchShortcutScanCode="+searchShortcutScanCode});
                 settingsLines.AddRange(new[]{"DisabledWpfZones="+string.Join(";",disabledWpfZones)});
                 foreach(var action in AppControlBindings.AllActions) {
                     // Preserve legacy keys for the first three actions; new actions have stable names.

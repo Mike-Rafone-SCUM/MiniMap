@@ -24,13 +24,14 @@ namespace ScumMiniMap {
             if(revision==ulong.MaxValue)throw new InvalidOperationException();Name=value.Trim();NameStamp="4752504E"+(revision+1).ToString("X16")+Guid.NewGuid().ToString("N").ToUpperInvariant()+"00000000";
         }
         internal static RelayMembership Parse(string code) {
-            code=(code??"").Trim();
+            code=new string((code??"").Where(c=>!char.IsWhiteSpace(c)).ToArray());
             if(code.Length!=80||!code.StartsWith("MM1-",StringComparison.Ordinal)||code[36]!='-')throw new ArgumentException();
             string id=code.Substring(4,32),key=code.Substring(37).Replace('-','+').Replace('_','/')+"=";
             if(!id.All(c=>c>='0'&&c<='9'||c>='a'&&c<='f')||Convert.FromBase64String(key).Length!=32)throw new ArgumentException();
             var result=new RelayMembership { Id=id,Key=key,Owner="",Pending="",Name="" };
             if(result.Code!=code)throw new ArgumentException();return result;
         }
+        internal readonly object ControlGate=new object();
     }
     internal sealed class RelayGroupStore:IDisposable {
         readonly object gate=new object(),operations=new object();readonly string file,address,certificate;readonly int port;
@@ -83,10 +84,16 @@ namespace ScumMiniMap {
         }
         static string Text(string value) { return new UTF8Encoding(false,true).GetString(Convert.FromBase64String(value)); }
         static string Base(string value) { return Convert.ToBase64String(Encoding.UTF8.GetBytes(value??"")); }
-        static byte[] Protect(byte[] bytes,bool encrypt) {
+        static readonly System.Reflection.MethodInfo protectMethod,unprotectMethod;
+        static readonly object currentUserScope;
+        static readonly byte[] protectEntropy=Encoding.UTF8.GetBytes("SCUM MiniMap private groups v1");
+        static RelayGroupStore() {
             var type=Type.GetType("System.Security.Cryptography.ProtectedData, System.Security, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a",true);
             var scope=type.Assembly.GetType("System.Security.Cryptography.DataProtectionScope",true);
-            return (byte[])type.GetMethod(encrypt?"Protect":"Unprotect").Invoke(null,new object[]{bytes,Encoding.UTF8.GetBytes("SCUM MiniMap private groups v1"),Enum.ToObject(scope,0)});
+            protectMethod=type.GetMethod("Protect");unprotectMethod=type.GetMethod("Unprotect");currentUserScope=Enum.ToObject(scope,0);
+        }
+        static byte[] Protect(byte[] bytes,bool encrypt) {
+            return (byte[])(encrypt?protectMethod:unprotectMethod).Invoke(null,new object[]{bytes,protectEntropy,currentUserScope});
         }
         static void ValidateName(string name) { if(string.IsNullOrWhiteSpace(name)||name.Length>32||name.Any(char.IsControl))throw new ArgumentException(); }
         void Save() { PersistGroups(null); }
@@ -99,8 +106,11 @@ namespace ScumMiniMap {
         }
         static void WriteProtectedFile(string file,byte[] encrypted) {
             Directory.CreateDirectory(Path.GetDirectoryName(file));
-            string temp=file+".tmp";using(var stream=new FileStream(temp,FileMode.Create,FileAccess.Write,FileShare.None)) { stream.Write(encrypted,0,encrypted.Length);stream.Flush(true); }
-            if(File.Exists(file))File.Replace(temp,file,null);else File.Move(temp,file);
+            string temp=file+".tmp";
+            try {
+                using(var stream=new FileStream(temp,FileMode.Create,FileAccess.Write,FileShare.None)) { stream.Write(encrypted,0,encrypted.Length);stream.Flush(true); }
+                if(File.Exists(file))File.Replace(temp,file,null);else File.Move(temp,file);
+            }finally { if(File.Exists(temp))try { File.Delete(temp); }catch {} }
         }
         internal RelayMembership[] Groups { get { lock(gate)return groups.ToArray(); } }
         internal sealed class View {
@@ -129,15 +139,23 @@ namespace ScumMiniMap {
         internal RelayMembership Create(string name="") {
             var group=new RelayMembership { Id=Guid.NewGuid().ToString("N"),Key=PrivatePositions.NewKey(),Owner=BitConverter.ToString(Convert.FromBase64String(PrivatePositions.NewKey())).Replace("-","").ToLowerInvariant(),Pending="CREATE",Name="",AutoConnect=true };
             if(!string.IsNullOrWhiteSpace(name))group.Rename(name);
-            lock(operations) { lock(gate) { if(disposed)throw new ObjectDisposedException("RelayGroupStore");if(groups.Count>=16)throw new RelayGroupLimitException();groups.Add(group); }Save();Complete(group);return group; }
+            lock(operations) {
+                lock(gate) { if(disposed)throw new ObjectDisposedException("RelayGroupStore");if(groups.Count>=16)throw new RelayGroupLimitException();groups.Add(group); }
+                Save();Complete(group);return group;
+            }
         }
         internal RelayMembership Join(string code) {
             var parsed=RelayMembership.Parse(code);RelayMembership group;
-            lock(operations) { lock(gate) {
-                if(disposed)throw new ObjectDisposedException("RelayGroupStore");group=groups.FirstOrDefault(g=>g.Id==parsed.Id);
-                if(group==null) { if(groups.Count>=16)throw new RelayGroupLimitException();groups.Add(parsed);group=parsed; }
-                else if(group.Key!=parsed.Key) { if(group.Pending!="")throw new InvalidOperationException();if(group.Session!=null)group.Session.Dispose();group.Session=null;group.Key=parsed.Key; }
-            }Save();Connect(group);return group; }
+            lock(operations) {
+                bool added=false;string previousKey=null;
+                lock(gate) {
+                    if(disposed)throw new ObjectDisposedException("RelayGroupStore");group=groups.FirstOrDefault(g=>g.Id==parsed.Id);
+                    if(group==null) { if(groups.Count>=16)throw new RelayGroupLimitException();groups.Add(parsed);group=parsed;added=true; }
+                    else if(group.Key!=parsed.Key) { if(group.Pending!="")throw new InvalidOperationException();previousKey=group.Key;if(group.Session!=null)group.Session.Dispose();group.Session=null;group.Key=parsed.Key; }
+                }
+                try { Save(); }catch { lock(gate) { if(added)groups.Remove(group);else if(previousKey!=null)group.Key=previousKey; }throw; }
+                Connect(group);return group;
+            }
         }
         internal void Connect(RelayMembership group) {
             lock(operations) {
@@ -160,10 +178,12 @@ namespace ScumMiniMap {
             }
         }
         internal volatile bool RosterVisible;
+        int maintaining;
         void Maintain(object unused) {
-            if(!Monitor.TryEnter(operations))return;
+            if(Interlocked.Exchange(ref maintaining,1)!=0)return;
             try {
                 foreach(var group in Groups) {
+                    bool pollRoster=false;
                     lock(gate) {
                         if(disposed)return;if(!group.AutoConnect||group.Pending!="")continue;
                         if(group.Session!=null&&group.Session.Error!=null&&!group.Session.ReconnectBlocked&&group.RetryAt==DateTime.MaxValue) {
@@ -172,12 +192,14 @@ namespace ScumMiniMap {
                         if(group.Session==null||group.Session.Error!=null&&!group.Session.ReconnectBlocked&&DateTime.UtcNow>=group.RetryAt)OpenSession(group);
                         if(!group.Session.Ready)continue;group.RetryCount=0;
                         if(!RosterVisible||DateTime.UtcNow<group.NextRosterAt)continue;
-                        group.NextRosterAt=DateTime.UtcNow.AddSeconds(15);
+                        group.NextRosterAt=DateTime.UtcNow.AddSeconds(15);pollRoster=true;
                     }
-                    try { var roster=MemberControl(group,"ROSTER",new string('0',64),true);lock(gate)if(!disposed)group.Roster=roster.Items; }
-                    catch { /* Keep known names offline while the relay is unavailable. */ }
+                    if(pollRoster) {
+                        try { var roster=MemberControl(group,"ROSTER",new string('0',64),true);lock(gate)if(!disposed)group.Roster=roster.Items; }
+                        catch { /* Keep known names offline while the relay is unavailable. */ }
+                    }
                 }
-            }finally { Monitor.Exit(operations); }
+            }finally { Interlocked.Exchange(ref maintaining,0); }
         }
         internal void Rename(RelayMembership group,string name) { lock(operations) { string previous,stamp;lock(gate) { if(disposed||!groups.Contains(group))throw new InvalidOperationException();previous=group.Name;stamp=group.NameStamp;group.Rename(name); }try { Save(); }catch { lock(gate) { group.Name=previous;group.NameStamp=stamp; }throw; } } }
         internal void SynchronizeNames() {
@@ -205,17 +227,28 @@ namespace ScumMiniMap {
             }
         }
         internal void Rotate(RelayMembership group) {
-            lock(operations) { lock(gate) {
-                if(disposed||!groups.Contains(group)||!group.IsOwner||group.Pending=="DELETE")throw new InvalidOperationException();
-                if(group.Pending=="") { if(group.Session!=null)group.Session.Dispose();group.Session=null;group.Key=PrivatePositions.NewKey();group.Pending="ROTATE"; }
-            }Save();Complete(group); }
+            lock(operations) {
+                string previousKey=null,previousPending=null;
+                lock(gate) {
+                    if(disposed||!groups.Contains(group)||!group.IsOwner||group.Pending=="DELETE")throw new InvalidOperationException();
+                    if(group.Pending=="") { previousKey=group.Key;previousPending=group.Pending;if(group.Session!=null)group.Session.Dispose();group.Session=null;group.Key=PrivatePositions.NewKey();group.Pending="ROTATE"; }
+                }
+                try { Save(); }catch { lock(gate)if(previousKey!=null) { group.Key=previousKey;group.Pending=previousPending; }throw; }
+                Complete(group);
+            }
         }
         internal void Delete(RelayMembership group) {
-            lock(operations) { lock(gate) {
-                if(disposed||!groups.Contains(group)||!group.IsOwner||group.Pending!=""&&group.Pending!="DELETE")throw new InvalidOperationException();
-                CloseMemberManagement(group);
-                if(group.Session!=null)group.Session.Dispose();group.Session=null;group.Pending="DELETE";
-            }Save();Complete(group); }
+            lock(operations) {
+                string previousPending=null;
+                lock(gate) {
+                    if(disposed||!groups.Contains(group)||!group.IsOwner||group.Pending!=""&&group.Pending!="DELETE")throw new InvalidOperationException();
+                    previousPending=group.Pending;
+                    CloseMemberManagement(group);
+                    if(group.Session!=null)group.Session.Dispose();group.Session=null;group.Pending="DELETE";
+                }
+                try { Save(); }catch { lock(gate)group.Pending=previousPending;throw; }
+                Complete(group);
+            }
         }
         void Complete(RelayMembership group) {
             // A retry must durably journal its key and owner capability as well,
@@ -257,7 +290,7 @@ namespace ScumMiniMap {
         }
         internal void DisconnectMember(RelayMembership group,string id) { MemberControl(group,"KICK",id); }
         Members MemberControl(RelayMembership group,string action,string id,bool closeWhenDone=false) {
-            lock(operations) {
+            lock(group.ControlGate) {
                 lock(gate)if(disposed||!groups.Contains(group)||action!="ROSTER"&&!group.IsOwner||group.Pending!=""||id==null||id.Length!=64||!id.All(Uri.IsHexDigit))throw new InvalidOperationException();
                 try {
                     MemberLink link;

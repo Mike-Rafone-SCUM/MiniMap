@@ -145,6 +145,18 @@ namespace ScumMiniMap {
         internal long ImportKit(string name,string legacyPath,bool overwrite=false) {
             var imported=new SpawnCart(catalog);imported.Load(legacyPath);return SaveKit(name,imported,overwrite);
         }
+        internal bool DeleteKit(long id) {
+            if(id<=0)return false;
+            bool deleted=false;
+            using(var database=Open())database.Transaction(()=> {
+                if(database.ScalarLong("SELECT COUNT(*) FROM spawn_kits WHERE id=?",id)==1) {
+                    database.Execute("DELETE FROM spawn_kit_entries WHERE kit_id=?",id);
+                    database.Execute("DELETE FROM spawn_kits WHERE id=?",id);
+                    deleted=true;
+                }
+            });
+            return deleted;
+        }
 
     }
 }

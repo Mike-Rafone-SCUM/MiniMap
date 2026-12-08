@@ -8,6 +8,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-12-08
+
+- Localized all first-time setup and Squad GPS onboarding prompts across all 22 languages and fixed corrupted arrow characters in setup instructions.
+- Improved ease of access and clarity: added duplicate-launch tray notification, added Setup Guide to the system tray, added Paste code and Show code controls in Squad GPS, added Reset to defaults in Settings > Shortcuts, enlarged WPF slider thumbs and scrollbars, and added explicit owner/disconnect/admin/teleport confirmations.
+- Fixed high-priority reliability bugs: eliminated UI-thread lock contention during relay roster polls, prevented 128-reconnect session lockout and separated host KICK from peer decode errors, rolled back failed group saves, fixed Zone Creator `.tsv` export/import filters and raised manual zone limit to match `ZoneStore.MaxZones`, stopped Zone Creator hover from stealing text focus, fixed `AdminPlayers` server selection and busy guards, fixed `SteamProfiles` negative caching, fixed `ScumAutoLaunch` disable/watcher recovery, and added SQLite `NULL` binding support.
+- Improved performance and memory hygiene: eliminated GDI `Font` leaks in Admin/Spawn cards, cached `WpfMapState` reflection fields, cached localized Spawn search tokens, added A* `closedEpoch` pruning and freed build lists in `RoadRouter`, eliminated `GraphicsPath` churn in `ScumMap.HabitatAt`, preserved routes during origin-only squad route recalculation, and removed unused `HoldToProceed.cs`.
+- Significantly improved WPF full-map frame responsiveness and click latency: stopped rebuilding the entire sidebar on every map left-click, replaced O(N) marker click scans with spatial-grid `HitTest`, retained the rasterized camera snapshot across consecutive pans/zooms, cached frozen brushes/pens in `DrawMapPass`, removed redundant native hover `ToolTip` popups and button hover alpha-opacity triggers on the layered window, skipped hidden-HUD updates while full map is open, and eliminated redundant toolbar/focus/bounds churn on idle refresh ticks.
+- Fixed relay room assignment ordering before durable `remember()` and avoided redundant compact-mode announcements on peer disconnect.
+- Bound loopback direct-host tests to `127.0.0.1` to prevent Windows Firewall prompts during automated test runs.
+
 ## [2.3.29] - 2026-11-29
 
 - Simplified setup to one required tracking-key confirmation, with appearance and feature setup available as an optional continuation.

@@ -22,12 +22,16 @@ namespace ScumMiniMap {
             }
         }
         internal static string Normalize(string value) {
-            StringBuilder text=new StringBuilder();
-            foreach(char c in Decompose(value??"")) {
+            if(string.IsNullOrEmpty(value))return "";
+            StringBuilder text=new StringBuilder(value.Length);
+            bool prevSpace=true;
+            foreach(char c in Decompose(value)) {
                 if(CharUnicodeInfo.GetUnicodeCategory(c)==UnicodeCategory.NonSpacingMark) continue;
-                text.Append(char.IsLetterOrDigit(c)?char.ToLowerInvariant(c):' ');
+                if(char.IsLetterOrDigit(c)) { text.Append(char.ToLowerInvariant(c));prevSpace=false; }
+                else if(!prevSpace) { text.Append(' ');prevSpace=true; }
             }
-            return Regex.Replace(text.ToString(),@"\s+"," ").Trim();
+            if(text.Length>0 && text[text.Length-1]==' ')text.Length--;
+            return text.ToString();
         }
         static string Alias(string word) {
             switch(word) {

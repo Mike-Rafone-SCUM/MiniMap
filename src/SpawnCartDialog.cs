@@ -184,6 +184,7 @@ namespace ScumMiniMap {
             apply.BackColor=OverlayTheme.Accent;apply.ForeColor=Color.Black;apply.FlatAppearance.BorderColor=OverlayTheme.Accent;
             details.Text=kits.Count==0?Localization.Get("SpawnCartNoSavedKits"):"";
             RefreshApply();
+            RightToLeft=Localization.Current==AppLanguage.Arabic?RightToLeft.Yes:RightToLeft.No;
             Shown+=(s,e)=> { if(saving) { name.Focus();name.SelectAll(); }else list.Focus(); };
         }
         void RefreshApply() { if(apply!=null)apply.Enabled=saving?!string.IsNullOrWhiteSpace(name.Text):list.SelectedItem!=null; }
@@ -210,11 +211,6 @@ namespace ScumMiniMap {
         DialogResult RunDialogInteraction(Func<DialogResult> show) {
             Native.ReleaseCapture();Cursor.Clip=Rectangle.Empty;
             return ModalInteraction==null?show():ModalInteraction(show);
-        }
-        static string CategoryLabel(string category) {
-            if(category=="weapon_ranged")return Localization.Get("SpawnCartRangedWeapons");
-            if(category=="weapon_melee" || category=="melee_weapon")return Localization.Get("SpawnCartMeleeWeapons");
-            return CultureInfo.InvariantCulture.TextInfo.ToTitleCase(category.Replace('_',' '));
         }
         readonly SpawnItemCatalog catalog;
         readonly SpawnCart cart;
@@ -379,7 +375,7 @@ namespace ScumMiniMap {
             footer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));footer.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,180));
             footer.RowStyles.Add(new RowStyle(SizeType.Absolute,25));footer.RowStyles.Add(new RowStyle(SizeType.Percent,100));
             var source=new LinkLabel { Text=Localization.Get("SpawnCartSource"),AutoSize=true,LinkColor=Color.SkyBlue,ActiveLinkColor=OverlayTheme.Accent };
-            source.LinkClicked+=(s,e)=>Process.Start(new ProcessStartInfo("https://scum-db.com/") { UseShellExecute=true });
+            source.LinkClicked+=(s,e)=> { try { Process.Start(new ProcessStartInfo("https://scum-db.com/") { UseShellExecute=true }); }catch {} };
             status=new Label { Name="SpawnCartStatus",Dock=DockStyle.Fill,Text=Localization.Get("SpawnCartSelect"),Padding=new Padding(0,5,8,0) };
             submit=new Button { Text=Localization.Get("SpawnCartSend"),Width=170,Height=42,Name="SendSpawnCart",Dock=DockStyle.Bottom,AutoEllipsis=true,CausesValidation=false,Font=new Font("Segoe UI",10,FontStyle.Bold) };
             submit.Click+=(s,e)=>QueueSendCart();
@@ -395,7 +391,10 @@ namespace ScumMiniMap {
             split.BackColor=FullMapSidebarStyle.Background;preview.BackColor=OverlayTheme.Surface;emptyResults.BackColor=FullMapSidebarStyle.ButtonSurface;emptyResults.ForeColor=OverlayTheme.InkMuted;
             PerformLayout();split.SplitterDistance=Math.Max(split.Panel1MinSize,Math.Min(split.Width-split.Panel2MinSize-split.SplitterWidth,(int)(split.Width*0.60)));
             search.TextChanged+=(s,e)=>FilterItems();categoryTree.AfterSelect+=(s,e)=>FilterItems();
-            KeyDown+=(s,e)=> { if(e.Control && e.KeyCode==Keys.F && !sending) { search.Focus();search.SelectAll();e.Handled=true;e.SuppressKeyPress=true; } };
+            KeyDown+=(s,e)=> {
+                if(e.Control && e.KeyCode==Keys.F && !sending) { search.Focus();search.SelectAll();e.Handled=true;e.SuppressKeyPress=true; }
+                else if(e.KeyCode==Keys.Escape && !sending && !grid.IsCurrentCellInEditMode) { Close();e.Handled=true; }
+            };
             FormClosing+=(s,e)=> { if(sending && e.CloseReason==CloseReason.UserClosing) { e.Cancel=true;status.Text=Localization.Get("SpawnCartCancelClose"); } };
             Shown+=(s,e)=>search.Focus();
             try { kitDatabase.LoadCart(cart,cartPath); }catch(Exception ex) { status.Text=Localization.T("SpawnCartFileError",ex.Message); }

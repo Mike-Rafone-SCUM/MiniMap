@@ -374,8 +374,8 @@ namespace ScumMiniMap {
             int width=rect.Right-rect.Left,height=rect.Bottom-rect.Top;
             if(width<640 || height<360 || width>16384 || height>8640) return null;
             // Include the respawn choices beneath the heading, but exclude screen edges.
-            Rectangle region=new Rectangle(rect.Left+width/10,rect.Top,width*8/10,height*8/10);
-            if(!SystemInformation.VirtualScreen.Contains(region) || (long)region.Width*region.Height>24L*1024*1024) return null;
+            Rectangle region=Rectangle.Intersect(SystemInformation.VirtualScreen,new Rectangle(rect.Left+width/10,rect.Top,width*8/10,height*8/10));
+            if(region.Width<320 || region.Height<240 || (long)region.Width*region.Height>24L*1024*1024) return null;
             try {
                 using(var image=new Bitmap(region.Width,region.Height)) {
                     using(var g=Graphics.FromImage(image)) {

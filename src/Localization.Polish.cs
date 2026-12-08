@@ -802,7 +802,34 @@ SidebarContextHint|Prawy przycisk: opcje punktu trasy
 SidebarScrollHint|Panel boczny: kółko lub pasek przewijania
 SidebarExitHint|{0} / Esc: zamknij pełną mapę
 HistoryEnabled|Historia pozycji
-HistoryHover|Czas historii po wskazaniu";
+HistoryHover|Czas historii po wskazaniu
+AlreadyRunningMsg|SCUM MiniMap już działa. Znajdź ikonę w zasobniku systemowym Windows (obok zegara), aby otworzyć Ustawienia lub mapę.
+ConfirmRemoveAdminCommand|Usunąć polecenie administratora „{0}”?
+ConfirmTeleportHere|Sprowadzić {0} do swojej lokalizacji?
+PresetOtherMap|Ten zestaw ustawień należy do innej mapy.
+PresetNameRequired|Wpisz nazwę dla tego zestawu ustawień mapy.
+PresetLimitReached|Możesz zapisać do 24 zestawów. Najpierw usuń nieużywany zestaw.
+GroupKicked|Rozłączono przez właściciela grupy — wybierz Połącz, aby dołączyć ponownie.
+PasteCode|Wklej kod
+ShowCode|Pokaż kod
+GroupForgetOwnerConfirm|Zapomnieć „{0}” na tym komputerze? Ponieważ utworzyłeś tę grupę, utracisz na stałe uprawnienia właściciela na tym komputerze. Najpierw zapisz kod zaproszenia.
+GroupDisconnectConfirm|Rozłączyć {0} z tej grupy? Gracz może połączyć się ponownie kodem, dopóki go nie odświeżysz.
+SetupQuickKeyTitle|Ustaw klawisz śledzenia
+SetupQuickKeyIntro|Ustaw jeden klawisz w SCUM i MiniMap, aby znacznik podążał za Tobą w grze.
+SetupQuickKeyChoose|Wybierz jeden klawisz
+SetupQuickKeyInstructions|W SCUM otwórz Options → Mouse & Keyboard → Controls → UI → Copy Location. Ustaw ten sam klawisz i wybierz Apply. W grze naciśnij go raz, aby sprawdzić kopiowanie współrzędnych.
+SetupQuickKeyConfirm|Ustawiłem ten sam klawisz w SCUM i sprawdziłem, że kopiuje moją lokalizację.
+SetupContinueMore|Kontynuuj z wyglądem i funkcjami
+SetupSquadIntro|Widź swoją drużynę na mapie i pokazuj jej swoją pozycję. Grasz solo? Wybierz Gotowe, aby pominąć ten krok.
+SetupSquadHostHelp|Wpisz nazwę grupy oraz nazwę widoczną dla znajomych, a następnie wyślij im kod zaproszenia prywatnie.
+SetupSquadJoinHelp|Poproś lidera o kod zaproszenia. Wpisz swoją nazwę, a następnie wklej kod.
+SetupSquadGroupName|Nazwa grupy
+SetupSquadPlayerName|Nazwa gracza
+SetupSquadLeaderName|Nazwa lidera drużyny
+SetupSquadJoinButton|Dołącz do grupy
+SetupSquadCreatedHelp|Grupa utworzona. Skopiuj kod zaproszenia i wyślij go prywatnie znajomym.
+SetupSquadHostChoice|Chcę utworzyć grupę
+SetupSquadJoinChoice|Chcę dołączyć do grupy";
 
         static readonly Dictionary<string,string> SectionNamesPl = ReadPolishNames(@"Buildings|Budynki
 Bunkers|Bunkry

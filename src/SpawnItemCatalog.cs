@@ -146,11 +146,26 @@ namespace ScumMiniMap {
             return compact.ToString();
         }
 
+        AppLanguage localizedCacheLanguage=(AppLanguage)(-1);
+        Dictionary<string,string[]> localizedSearchText;
+        void EnsureLocalizedSearchCache() {
+            var current=Localization.Current;
+            if(localizedSearchText!=null && localizedCacheLanguage==current)return;
+            var catCache=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
+            Func<string,string> compactCat=key=> {
+                string cached;
+                if(!catCache.TryGetValue(key,out cached))catCache[key]=cached=Compact(Localization.GetSpawnCategoryName(key,key));
+                return cached;
+            };
+            var next=new Dictionary<string,string[]>(Items.Count,StringComparer.OrdinalIgnoreCase);
+            foreach(var item in Items)next[item.Id]=new[]{Compact(item.DisplayName),compactCat(item.Category),compactCat(item.Subcategory)};
+            localizedSearchText=next;localizedCacheLanguage=current;
+        }
+
         bool Matches(SpawnItem item,string term) {
+            EnsureLocalizedSearchCache();
             foreach(string field in searchText[item.Id])if(field.IndexOf(term,StringComparison.Ordinal)>=0)return true;
-            if(Compact(item.DisplayName).IndexOf(term,StringComparison.Ordinal)>=0)return true;
-            if(Compact(Localization.GetSpawnCategoryName(item.Category,item.Category)).IndexOf(term,StringComparison.Ordinal)>=0)return true;
-            if(Compact(Localization.GetSpawnCategoryName(item.Subcategory,item.Subcategory)).IndexOf(term,StringComparison.Ordinal)>=0)return true;
+            foreach(string field in localizedSearchText[item.Id])if(field.IndexOf(term,StringComparison.Ordinal)>=0)return true;
             return false;
         }
 

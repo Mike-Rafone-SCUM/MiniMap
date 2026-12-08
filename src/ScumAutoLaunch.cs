@@ -76,13 +76,15 @@ namespace ScumMiniMap {
         internal static void SetEnabled(bool enabled) {
             if(!enabled) {
                 if(File.Exists(EnabledFile))File.Delete(EnabledFile);
-                Scheduler("/Delete /TN \""+TaskName+"\" /F");return;
+                try { Scheduler("/Delete /TN \""+TaskName+"\" /F"); }
+                catch(IOException ex) { if(ex.Message.IndexOf("cannot find",StringComparison.OrdinalIgnoreCase)<0 && ex.Message.IndexOf("does not exist",StringComparison.OrdinalIgnoreCase)<0)throw; }
+                return;
             }
             string exe=System.Reflection.Assembly.GetExecutingAssembly().Location;
             InstallationAssets.Validate();Directory.CreateDirectory(Folder);
             string script=Path.Combine(Folder,"watch-scum.ps1"),xml=Path.Combine(Folder,"task.xml");
             File.WriteAllText(script,WatcherScript,new UTF8Encoding(true));
-            File.WriteAllText(xml,TaskXml(WindowsIdentity.GetCurrent().User.Value,script),Encoding.Unicode);
+            using(var identity=WindowsIdentity.GetCurrent())File.WriteAllText(xml,TaskXml(identity.User.Value,script),Encoding.Unicode);
             Scheduler("/Create /TN \""+TaskName+"\" /XML \""+xml+"\" /F");
             try {
                 File.WriteAllText(EnabledFile,exe,new UTF8Encoding(false));
@@ -143,7 +145,7 @@ try {
         try {
             $exe=[IO.File]::ReadAllText($enabled).Trim()
             Invoke-ScumWatchCycle $state (Get-ScumRunning) ([DateTime]::UtcNow) $exe
-        }catch { Add-Content -LiteralPath (Join-Path $PSScriptRoot 'watcher.log') -Value ($_.Exception.Message);break }
+        }catch { Add-Content -LiteralPath (Join-Path $PSScriptRoot 'watcher.log') -Value ($_.Exception.Message);if($_.Exception.Message -like '*moved or deleted*'){break};Start-Sleep -Seconds 5 }
         Start-Sleep -Seconds 2
     }
 }finally {$mutex.ReleaseMutex();$mutex.Dispose()}

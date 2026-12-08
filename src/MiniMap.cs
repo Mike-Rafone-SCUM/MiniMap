@@ -70,7 +70,7 @@ using System.Drawing.Drawing2D;
 
 
 
-[assembly: AssemblyCopyright("Copyright Â© 2026 MikeRafone")]
+[assembly: AssemblyCopyright("Copyright © 2026 MikeRafone")]
 
 
 
@@ -1428,9 +1428,10 @@ namespace ScumMiniMap {
             }
 
             trayMenu.Items.Add(Localization.Get("Settings"),null,(s,e)=>ShowSettings());
-            trayMenu.Items.Add("Admin commands",null,(s,e)=>ShowAdminCommands());
+            trayMenu.Items.Add(Localization.Get("ControlAdminCommands"),null,(s,e)=>ShowAdminCommands());
             trayMenu.Items.Add(Localization.Get("FullMap"),null,(s,e)=>TriggerFullMap());
             trayMenu.Items.Add(Localization.Get("SearchPlaceOrGrid"),null,(s,e)=>ShowZoneSearch());
+            trayMenu.Items.Add(Localization.Get("OpenStartupGuide"),null,(s,e)=> { if(WpfFieldConsoleRuntime.Active!=null)WpfFieldConsoleRuntime.Active.Handle(AppControlAction.StartupGuide);else OpenStartupGuide(); });
             trayMenu.Items.Add(Localization.Get("TrayCheckUpdates"),null,(s,e)=>CheckForUpdates(true)).Enabled=!Program.IsTestBuild;
             trayMenu.Items.Add(Localization.Get("JoinDiscord"),null,(s,e)=>{ try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo { FileName="https://discord.gg/MYzcGaFDMn", UseShellExecute=true }); } catch {} });
             trayMenu.Items.Add(Localization.Get("TrayShowHide"),null,(s,e)=>ToggleOverlay());
@@ -1712,7 +1713,7 @@ namespace ScumMiniMap {
 
 
 
-        public const string VersionString = "2.3.29";
+        public const string VersionString = "2.5.0";
 
 
 

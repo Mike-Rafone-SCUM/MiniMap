@@ -38,7 +38,8 @@ namespace ScumMiniMap {
         }
         static IEnumerable<TextBlock> SquadPlayerLabels(Panel players) { return players.Children.OfType<Border>().Select(b=>b.Child).OfType<StackPanel>().SelectMany(p=>p.Children.OfType<TextBlock>()).Where(t=>t.Tag is string); }
         void SendPing(int kind,DrawingPoint? at=null) {
-            if(!CanSendPing())return;var state=engine.WpfSnapshot(false);
+            if(kind<0||kind>2||!CanSendPing())return;var state=engine.WpfSnapshot(false);
+            if(!at.HasValue&&state.Position==null)return;
             var p=at??MapWindow.ToMap(state.Position);string[] keys={"PingDanger","PingLoot","PingPickup"};squad.Ping(kind,S(keys[kind]),p.X,p.Y);Refresh();
         }
         string PeerStatus(PrivatePositions.Peer p) {
@@ -73,7 +74,7 @@ namespace ScumMiniMap {
         }
         void SetSquadStop() { var m=activeStops[activeStop];squadTarget=new MapZone { Name=(activeStop+1)+"/"+activeStops.Length+" · "+m.Name,Points=new[]{new DrawingPoint((float)m.X,(float)m.Y)} };engine.WpfSquadTarget(squadTarget); }
         void StartSquadRoute(SharedMapMarker[] stops) { if(stops.Length==0)return;followingPeer=null;activeStops=stops.Select(m=>m.Copy()).ToArray();activeStop=0;SetSquadStop();Refresh(); }
-        void NavigateDestination(MapZone destination) { StopSquadNavigation();engine.WpfTarget(destination);filterIdentity=null;RefreshInteraction(); }
+        void NavigateDestination(MapZone destination) { bool hadFollow=followingPeer!=null;StopSquadNavigation();engine.WpfTarget(destination);if(hadFollow)filterIdentity=null;lastRefresh=-1000;Refresh(); }
         void AddSquadDestination(MapZone destination) { if(destination!=null&&squad.AddStop(destination.DisplayName,destination.Centroid.X,destination.Centroid.Y))OwnRouteEdited(); }
         void AddSquadStop(DrawingPoint at) { AddSquadDestination(engine.WpfClickedTarget(at,.003f)); }
         void ShowSquadTools() { Modal(BuildSquadTools(1)); }
@@ -115,7 +116,7 @@ namespace ScumMiniMap {
                 routes.Children.Add(WpfFieldTheme.Text(S(squad.Shared?"SquadRoute":"SoloRoute")+" · "+local.Length+" / 16",17,null,true));
                 var kind=new WrapPanel();kind.Children.Add(WpfFieldTheme.Button(S("SoloRoute"),()=> { ChangeOwnRouteKind(false);redraw(); },!squad.Shared));kind.Children.Add(WpfFieldTheme.Button(S("SquadRoute"),()=> { ChangeOwnRouteKind(true);redraw(); },squad.Shared));routes.Children.Add(kind);
                 routes.Children.Add(WpfFieldTheme.Text(state.OwnRouteSummary??(ownRoutePlanner.Busy?S("FieldCalculating"):plan==null?"":engine.WpfTravelSummary(plan.Distance,plan.MissingRoads==0)),13,WpfFieldTheme.Muted));
-                foreach(var m in local) { var marker=m;var stopRow=new DockPanel();var remove=WpfFieldTheme.Button(S("SquadDelete"),()=> { RemoveOwnRouteStop(marker.Id);redraw(); });remove.Tag="route-remove:"+m.Id;DockPanel.SetDock(remove,Dock.Right);stopRow.Children.Add(remove);var label=WpfFieldTheme.Text((SquadState.StopIndex(m)+1)+". "+m.Name);label.TextWrapping=TextWrapping.Wrap;label.TextTrimming=TextTrimming.None;stopRow.Children.Add(label);routes.Children.Add(stopRow); }
+                foreach(var m in local) { var marker=m;var stopRow=new DockPanel();var remove=WpfFieldTheme.Button(S("SquadDelete"),()=> { RemoveOwnRouteStop(marker.Id);redraw(); });remove.Tag="route-remove:"+m.Id;System.Windows.Automation.AutomationProperties.SetName(remove,S("SquadDelete")+" · "+m.Name);DockPanel.SetDock(remove,Dock.Right);stopRow.Children.Add(remove);var label=WpfFieldTheme.Text((SquadState.StopIndex(m)+1)+". "+m.Name);label.TextWrapping=TextWrapping.Wrap;label.TextTrimming=TextTrimming.None;stopRow.Children.Add(label);routes.Children.Add(stopRow); }
                 var row=new WrapPanel();var undo=WpfFieldTheme.Button(S("SquadUndoStop"),()=> { UndoOwnRouteStop();redraw(); });undo.IsEnabled=local.Length>0;row.Children.Add(undo);var clear=WpfFieldTheme.Button(S("WpfClearRoute"),()=> { ClearOwnRoute();redraw(); });clear.IsEnabled=local.Length>0;row.Children.Add(clear);routes.Children.Add(row);
                 var own=WpfFieldTheme.Button(S("SquadStartRoute"),()=> { StartSquadRoute(local);window.Close(); });own.IsEnabled=local.Length>0;routes.Children.Add(own);
                 foreach(var route in remote) { var copy=route;routes.Children.Add(WpfFieldTheme.Button(S("SquadStartRoute")+": "+route[0].Owner+" · "+route.Length,()=> { StartSquadRoute(copy);window.Close(); })); }
@@ -134,8 +135,8 @@ namespace ScumMiniMap {
             var presetName=new TextBox { MaxLength=64,Text=S("SquadLooting"),Margin=new Thickness(0,8,0,8) };System.Windows.Automation.AutomationProperties.SetName(presetName,S("SquadPresets"));body.Children.Add(presetName);
             var names=new WrapPanel();foreach(string key in new[]{"SquadLooting","SquadDriving","SquadExploring"}) { string n=S(key);names.Children.Add(WpfFieldTheme.Button(n,()=>presetName.Text=n)); }body.Children.Add(names);
             var saved=new StackPanel();Action showSaved=null;Action save=()=> { try { MapPresetFile.Save(file,presets);presetStatus.Text="";showSaved(); }catch(Exception e) { Program.LogException("MapPresetsSave",e);presetStatus.Text=S("LocalSaveFailed");throw; } };
-            showSaved=()=> { saved.Children.Clear();foreach(var p in presets.ToArray()) { var row=new WrapPanel();row.Children.Add(WpfFieldTheme.Button(p.Name,()=> { if(engine.WpfApplyPreset(p)) { filterIdentity=null;Refresh(); } }));row.Children.Add(WpfFieldTheme.Button(S("SquadDelete"),()=> { int index=presets.IndexOf(p);presets.RemoveAt(index);try { save(); }catch { presets.Insert(index,p); } }));saved.Children.Add(row); } };
-            var savePreset=WpfFieldTheme.Button(S("SquadSavePreset"),()=> { if(!presetReadable)return;string name=presetName.Text.Trim();if(name.Length==0)return;var previous=presets.ToArray();var p=engine.WpfCapturePreset(name);presets.RemoveAll(v=>v.Name==name&&v.Map==p.Map);if(presets.Count>=24) { presets.Clear();presets.AddRange(previous);return; }presets.Add(p);try { save(); }catch { presets.Clear();presets.AddRange(previous); } });savePreset.IsEnabled=presetReadable;body.Children.Add(savePreset);
+            showSaved=()=> { saved.Children.Clear();foreach(var p in presets.ToArray()) { var row=new WrapPanel();var applyBtn=WpfFieldTheme.Button(p.Name,()=> { if(engine.WpfApplyPreset(p)) { presetStatus.Text="";filterIdentity=null;Refresh(); }else presetStatus.Text=S("PresetOtherMap"); });var delBtn=WpfFieldTheme.Button(S("SquadDelete"),()=> { int index=presets.IndexOf(p);presets.RemoveAt(index);try { save(); }catch { presets.Insert(index,p); } });System.Windows.Automation.AutomationProperties.SetName(delBtn,S("SquadDelete")+" · "+p.Name);row.Children.Add(applyBtn);row.Children.Add(delBtn);saved.Children.Add(row); } };
+            var savePreset=WpfFieldTheme.Button(S("SquadSavePreset"),()=> { if(!presetReadable)return;string name=presetName.Text.Trim();if(name.Length==0) { presetStatus.Text=S("PresetNameRequired");presetName.Focus();return; }var previous=presets.ToArray();var p=engine.WpfCapturePreset(name);presets.RemoveAll(v=>v.Name==name&&v.Map==p.Map);if(presets.Count>=24) { presets.Clear();presets.AddRange(previous);presetStatus.Text=S("PresetLimitReached");return; }presets.Add(p);try { save(); }catch { presets.Clear();presets.AddRange(previous); } });savePreset.IsEnabled=presetReadable;body.Children.Add(savePreset);
             if(!presetReadable) {
                 Button recover=null;recover=WpfFieldTheme.Button(S("PresetRecover"),()=> {
                     if(MessageBox.Show(window,S("PresetReadFailed"),S("PresetRecover"),MessageBoxButton.OKCancel,MessageBoxImage.Warning,MessageBoxResult.Cancel)!=MessageBoxResult.OK)return;

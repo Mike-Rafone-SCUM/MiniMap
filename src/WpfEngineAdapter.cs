@@ -183,24 +183,43 @@ namespace ScumMiniMap {
         }
         internal MapZone WpfClickedTarget(PointF point,float hitRadius) {
             string name=null;bool mapObject=false;
-            var savedPoint=WpfAllZones().Where(z=>WpfCustomZone(z)&&z.Points!=null&&z.Points.Length>0&&z.Points.Length<3)
-                .Select(z=>new { Zone=z,Distance=(z.Points[0].X-point.X)*(z.Points[0].X-point.X)+(z.Points[0].Y-point.Y)*(z.Points[0].Y-point.Y) }).Where(z=>z.Distance<=hitRadius*hitRadius).OrderBy(z=>z.Distance).FirstOrDefault();
-            if(savedPoint!=null) { name=savedPoint.Zone.Name;mapObject=savedPoint.Zone.IsMapObject; }
+            float hitSq=hitRadius*hitRadius;
+            float bestDistSq=hitSq;
+            MapZone bestSaved=null;
+            foreach(var z in WpfAllZones()) {
+                if(!WpfCustomZone(z)||z.Points==null||z.Points.Length==0||z.Points.Length>=3)continue;
+                float dx=z.Points[0].X-point.X,dy=z.Points[0].Y-point.Y,d2=dx*dx+dy*dy;
+                if(d2<=bestDistSq) { bestDistSq=d2;bestSaved=z; }
+            }
+            if(bestSaved!=null) { name=bestSaved.Name;mapObject=bestSaved.IsMapObject; }
             if(string.IsNullOrWhiteSpace(name)&&scumMap!=null) {
-                var marker=scumMap.Markers
-                    .Select(m=>new { Marker=m,Distance=(m.X-point.X)*(m.X-point.X)+(m.Y-point.Y)*(m.Y-point.Y) })
-                    .Where(m=>m.Distance<=hitRadius*hitRadius).OrderBy(m=>m.Distance).FirstOrDefault();
-                if(marker!=null) { name=scumMap.GetMarkerDisplayName(marker.Marker);mapObject=true; }
+                float bestMarkerSq=hitSq;ScumMapMarker marker=null;
+                var markers=scumMap.Markers;
+                for(int i=0;i<markers.Count;i++) {
+                    var m=markers[i];
+                    float dx=m.X-point.X,dy=m.Y-point.Y,d2=dx*dx+dy*dy;
+                    if(d2<=bestMarkerSq) { bestMarkerSq=d2;marker=m; }
+                }
+                if(marker!=null) { name=scumMap.GetMarkerDisplayName(marker);mapObject=true; }
             }
             if(string.IsNullOrWhiteSpace(name)&&zones!=null) {
-                var area=WpfAllZones().Where(z=>z.Points!=null&&z.Points.Length>2&&!string.IsNullOrWhiteSpace(z.Name)&&z.Contains(point))
-                    .OrderBy(z=>(z.Points.Max(p=>p.X)-z.Points.Min(p=>p.X))*(z.Points.Max(p=>p.Y)-z.Points.Min(p=>p.Y))).FirstOrDefault();
-                if(area!=null) { name=area.Name;mapObject=area.IsMapObject; }
+                float bestArea=float.MaxValue;MapZone bestAreaZone=null;
+                foreach(var z in WpfAllZones()) {
+                    if(z.Points==null||z.Points.Length<=2||string.IsNullOrWhiteSpace(z.Name)||!z.Contains(point))continue;
+                    float minX=float.MaxValue,maxX=float.MinValue,minY=float.MaxValue,maxY=float.MinValue;
+                    for(int i=0;i<z.Points.Length;i++) { var pt=z.Points[i];if(pt.X<minX)minX=pt.X;if(pt.X>maxX)maxX=pt.X;if(pt.Y<minY)minY=pt.Y;if(pt.Y>maxY)maxY=pt.Y; }
+                    float area=(maxX-minX)*(maxY-minY);
+                    if(area<bestArea) { bestArea=area;bestAreaZone=z; }
+                }
+                if(bestAreaZone!=null) { name=bestAreaZone.Name;mapObject=bestAreaZone.IsMapObject; }
             }
             if(string.IsNullOrWhiteSpace(name)&&scumMap!=null) {
-                var town=scumMap.Settlements.Select(t=>new { Town=t,Distance=(t.X-point.X)*(t.X-point.X)+(t.Y-point.Y)*(t.Y-point.Y) })
-                    .Where(t=>t.Distance<=t.Town.Radius*t.Town.Radius).OrderBy(t=>t.Distance).FirstOrDefault();
-                if(town!=null) { name=town.Town.Name;mapObject=true; }
+                float bestTownDist=float.MaxValue;string bestTown=null;
+                foreach(var t in scumMap.Settlements) {
+                    float dx=t.X-point.X,dy=t.Y-point.Y,d2=dx*dx+dy*dy;
+                    if(d2<=t.Radius*t.Radius&&d2<bestTownDist) { bestTownDist=d2;bestTown=t.Name; }
+                }
+                if(bestTown!=null) { name=bestTown;mapObject=true; }
             }
             if(string.IsNullOrWhiteSpace(name))name=DestinationSearch.Sector(point);
             return new MapZone { Name=name,IsMapObject=mapObject,Points=new[]{point} };

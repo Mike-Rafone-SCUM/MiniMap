@@ -95,8 +95,12 @@ namespace ScumMiniMap {
                 if(c.ValidationError()!=null)throw new FormatException(c.ValidationError());
                 lines.Add(Convert.ToBase64String(Encoding.UTF8.GetBytes(c.Name))+"\t"+Convert.ToBase64String(Encoding.UTF8.GetBytes(c.IsBoolean?c.ToggleBaseCommand():c.Command))+"\t"+(c.IsBoolean?"1":"0")+"\t"+Convert.ToBase64String(Encoding.UTF8.GetBytes(c.Quantity))+"\t"+Convert.ToBase64String(Encoding.UTF8.GetBytes(c.ExtraStrings))+"\t"+(c.ToggleNumeric?"1":"0")+"\t"+(c.NumericMode?"1":"0"));
             }
-            Directory.CreateDirectory(Path.GetDirectoryName(path));File.WriteAllLines(path+".tmp",lines);
-            if(File.Exists(path))File.Replace(path+".tmp",path,null);else File.Move(path+".tmp",path);
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            string temp=path+"."+Guid.NewGuid().ToString("N")+".tmp";
+            try {
+                File.WriteAllLines(temp,lines);
+                if(File.Exists(path))File.Replace(temp,path,null);else File.Move(temp,path);
+            } finally { if(File.Exists(temp))try { File.Delete(temp); }catch {} }
         }
     }
 
@@ -402,6 +406,7 @@ namespace ScumMiniMap {
     }
 
     public sealed partial class MapWindow {
+        static readonly Font AdminCommandPreviewFont=new Font("Consolas",8.5f);
         static void StyleAdminSidebar(Control control) {
             control.BackColor=control is TextBoxBase?FullMapSidebarStyle.ButtonSurface:FullMapSidebarStyle.Background;
             control.ForeColor=Color.WhiteSmoke;
@@ -899,7 +904,7 @@ namespace ScumMiniMap {
                     var change=new SidebarButton { Name="EditAdminCommand",Text=Localization.Get("AdminEditCommand"),Left=112,Top=38,Width=48,Height=22,
                         Anchor=AnchorStyles.Top|AnchorStyles.Right,AutoEllipsis=true };change.Click+=(s,e)=>requestEdit(command,false);
                     var remove=new SidebarButton { Name="RemoveAdminCommand",Text=Localization.Get("AdminRemoveCommand"),Left=166,Top=38,Width=64,Height=22,
-                        Anchor=AnchorStyles.Top|AnchorStyles.Right,AutoEllipsis=true };remove.Click+=(s,e)=>{ commands.Remove(command);persist(); };
+                        Anchor=AnchorStyles.Top|AnchorStyles.Right,AutoEllipsis=true };remove.Click+=(s,e)=>{ if(!diagnosticMode && MessageBox.Show(form,Localization.T("ConfirmRemoveAdminCommand",command.Name),Localization.Get("AdminRemoveCommand"),MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;commands.Remove(command);persist(); };
                     row.Controls.Add(send);
                     if(command.NumericMode) {
                         numericInput=new TextBox {Name="AdminNumericValue",Left=10,Top=38,Width=88,Height=22,Text=command.Quantity,MaxLength=32};
@@ -914,7 +919,7 @@ namespace ScumMiniMap {
                     }
                     row.Controls.Add(change);row.Controls.Add(remove);
                     commandPreview=new Label { Text=command.IsBoolean?command.ToggleBaseCommand()+(command.ToggleNumeric?" 1/0":" true/false")+(command.Quantity.Length>0?" "+command.Quantity:"")+(command.ExtraStrings.Length>0?" "+command.ExtraStrings:""):command.Build(),
-                        Left=10,Top=66,Width=220,Height=16,Anchor=AnchorStyles.Top|AnchorStyles.Left|AnchorStyles.Right,Font=new Font("Consolas",7.5f),TextAlign=ContentAlignment.MiddleLeft,AutoEllipsis=true,ForeColor=FullMapSidebarStyle.Muted };
+                        Left=10,Top=66,Width=220,Height=16,Anchor=AnchorStyles.Top|AnchorStyles.Left|AnchorStyles.Right,Font=AdminCommandPreviewFont,TextAlign=ContentAlignment.MiddleLeft,AutoEllipsis=true,ForeColor=FullMapSidebarStyle.Muted };
                     row.Controls.Add(commandPreview);
                     if(numericInput!=null)numericInput.TextChanged+=(s,e)=> {
                         var candidate=new AdminCommand(command.Name,command.Command) {NumericMode=true,Quantity=numericInput.Text.Trim(),ExtraStrings=command.ExtraStrings};

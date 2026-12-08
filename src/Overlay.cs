@@ -853,6 +853,7 @@ namespace ScumMiniMap {
         internal bool PhysicalControlDown { get { return transitions.IsDown(0x11) || transitions.IsDown(0xA2) || transitions.IsDown(0xA3); } }
         internal Action<int,Point> OnPhysicalMouse;
         internal Func<int,Point,uint,bool> SuppressPhysicalMouse;
+        internal Func<IntPtr> ForegroundWindowProvider { get; set; }
         internal static void ClearInputCooldowns() {
             lastMouseAction=LastUserInputTime=LastFreshKeyDownTime=DateTime.MinValue;
         }
@@ -1046,7 +1047,7 @@ namespace ScumMiniMap {
                 // foreground process for every key transition. Validate the cheap
                 // window handle too: desktop typing just after Alt-Tab must not
                 // open a phantom chat gate using the previous timer's focus sample.
-                IntPtr foreground=Native.GetForegroundWindow();
+                IntPtr foreground=ForegroundWindowProvider!=null?ForegroundWindowProvider():Native.GetForegroundWindow();
                 bool gameFocused=FocusStillMatches(wasFocused,sampledGameWindow,foreground);
                 int openKey=getChatOpenKey!=null?getChatOpenKey():0x54;
                 int copyKey=getCopyKey!=null?getCopyKey():0;

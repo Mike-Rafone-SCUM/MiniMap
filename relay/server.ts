@@ -153,9 +153,12 @@ export function createRelay(options: tls.TlsOptions, budget: {take(bytes: number
   let lastFailure: string | null = null;
   let failed = false;
   const fatal = (reason: string) => { if (failed) return;failed = true;lastFailure = reason;counters.fatalErrors++;server.emit('relayFatal', reason);server.close();for (const socket of sockets) socket.destroy(); };
-  const announce = (room: string) => {
-    const group = rooms.get(room);if (!group) return;
+  const roomCompact = new Map<string, boolean>();
+  const announce = (room: string, force = true) => {
+    const group = rooms.get(room);if (!group) { roomCompact.delete(room);return; }
     const enabled = [...group].every(peer => !peer.destroyed && members.get(peer)?.compact);
+    if (!force && roomCompact.get(room) === enabled) return;
+    roomCompact.set(room, enabled);
     for (const peer of group) if (members.get(peer)?.compact && !peer.destroyed) {
       if (peer.writableLength+5 > 262144 || !spend(266)) { peer.destroy();continue; }
       peer.write(Buffer.from([0,0,0,1,enabled?1:0]));
@@ -184,7 +187,7 @@ export function createRelay(options: tls.TlsOptions, budget: {take(bytes: number
       recognized();
       controls.delete(socket);
       members.delete(socket);
-      if (room) { const group = rooms.get(room); group?.delete(socket); if (!group?.size) rooms.delete(room);else announce(room); }
+      if (room) { const group = rooms.get(room); group?.delete(socket); if (!group?.size) { rooms.delete(room); roomCompact.delete(room); } else announce(room, false); }
     });
     let processing: Promise<void> = Promise.resolve(), queuedBytes = 0;
     socket.on('data', (chunk: Buffer) => {
@@ -249,14 +252,15 @@ export function createRelay(options: tls.TlsOptions, budget: {take(bytes: number
         const memberJoin = /^SCUMGROUP[234] ([a-f0-9]{32}) ([a-f0-9]{64}) ([a-f0-9]{64}) ([A-Za-z0-9+/=]{64,512})(?: ([a-f0-9]{64}))?$/.exec(hello);
         const legacy = /^SCUMRELAY1 ([a-f0-9]{64})$/.exec(hello);
         if (members.size >= groupConnectionLimit) { counters.rejectedGroupCapacity=(counters.rejectedGroupCapacity??0)+1;socket.destroy();return; }
+        let targetRoom: string;
         if (memberJoin && registry?.allows(memberJoin[1], memberJoin[2]) && (memberJoin[5] === undefined || registry.owns(memberJoin[1], memberJoin[2], memberJoin[5]))) {
-          room = memberJoin[1] + ':' + memberJoin[2];members.set(socket, {id: memberJoin[3], label: memberJoin[4], host: memberJoin[5] !== undefined, persistent: durableJoin, compact: compactJoin});
+          targetRoom = memberJoin[1] + ':' + memberJoin[2];members.set(socket, {id: memberJoin[3], label: memberJoin[4], host: memberJoin[5] !== undefined, persistent: durableJoin, compact: compactJoin});
         }
-        else if (persistent && registry?.allows(persistent[1], persistent[2])) room = persistent[1] + ':' + persistent[2];
-        else if (legacy && !registry) room = legacy[1]; // Synthetic/legacy test server only.
+        else if (persistent && registry?.allows(persistent[1], persistent[2])) targetRoom = persistent[1] + ':' + persistent[2];
+        else if (legacy && !registry) targetRoom = legacy[1]; // Synthetic/legacy test server only.
         else { socket.destroy(); return; }
-        const group = rooms.get(room) ?? new Set<tls.TLSSocket>();
-        if (group.size >= 9 || (!rooms.has(room) && rooms.size >= 32)) { socket.destroy(); return; }
+        const group = rooms.get(targetRoom) ?? new Set<tls.TLSSocket>();
+        if (group.size >= 9 || (!rooms.has(targetRoom) && rooms.size >= 32)) { socket.destroy(); return; }
         recognized();
         if (!members.has(socket)) members.set(socket, {id: randomBytes(32).toString('hex'),label: '-',host: false});
         if ([...group].some(peer => members.get(peer)?.id === members.get(socket)?.id)) { socket.destroy(); return; }
@@ -265,11 +269,12 @@ export function createRelay(options: tls.TlsOptions, budget: {take(bytes: number
           catch { fatal('registry_storage_failure');return; }
         }
         if (failed || socket.destroyed) return;
-        const current = rooms.get(room) ?? group;
-        if (current.size >= 9 || (!rooms.has(room) && rooms.size >= 32) || [...current].some(peer => members.get(peer)?.id === members.get(socket)?.id)) { socket.destroy();return; }
+        const current = rooms.get(targetRoom) ?? group;
+        if (current.size >= 9 || (!rooms.has(targetRoom) && rooms.size >= 32) || [...current].some(peer => members.get(peer)?.id === members.get(socket)?.id)) { socket.destroy();return; }
+        room = targetRoom;
         current.add(socket); rooms.set(room, current); buffer = buffer.subarray(end + 1);
         if (!spend(128)) { socket.destroy(); return; }
-        socket.write('OK\n');announce(room);
+        socket.write('OK\n');announce(room, true);
       }
       while (buffer.length >= 4) {
         const rawSize = buffer.readUInt32BE(0), compact = !!(rawSize & 0x80000000), size = rawSize & 0x7fffffff;

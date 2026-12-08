@@ -1207,9 +1207,9 @@ namespace ScumMiniMap {
         void WireEditorCanvas(Control panel,bool isSource) {
             panel.MouseCaptureChanged+=(s,e)=> { if(WpfMode)return;if(!panel.Capture) { if(panningPanel==panel)panningPanel=null;if(!isSource) { draggedVertex=-1;draggedZone=null;rectangleStart=null; } } };
             panel.MouseWheel+=(s,e)=>ZoomEditor(panel,isSource,e.Delta,e.Location);
-            panel.MouseEnter+=(s,e)=>panel.Focus();
             panel.MouseDown+=(s,e)=> {
                 if(busy)return;
+                if(!panel.Focused)panel.Focus();
                 if(e.Button==MouseButtons.Middle) { panningPanel=panel;panStart=e.Location;viewPanStart=(isSource?sourceView:targetView).Pan;CaptureEditor(panel,true);return; }
                 if(isSource || e.Button!=MouseButtons.Left)return;
                 PointF point;if(!ImagePoint(panel,false,e.Location,out point))return;
@@ -1229,7 +1229,10 @@ namespace ScumMiniMap {
                 if(busy)return;
                 if(panningPanel==panel) { var image=isSource?screenshot:map;if(image==null)return;var rect=Fit(panel,image);var view=isSource?sourceView:targetView;
                     view.Pan=new PointF(Math.Max(0,Math.Min(1,viewPanStart.X-(e.X-panStart.X)/rect.Width)),Math.Max(0,Math.Min(1,viewPanStart.Y-(e.Y-panStart.Y)/rect.Height)));panel.Invalidate();return; }
-                if(isSource)return;PointF point;if(!ImagePoint(panel,false,e.Location,out point))return;
+                if(isSource)return;
+                bool activeDrag=(drawingTool.SelectedIndex==5 && draggedZone!=null) || rectangleStart.HasValue || (draggedVertex>=0 && draggedZone!=null);
+                if(!activeDrag)return;
+                PointF point;if(!ImagePoint(panel,false,e.Location,out point))return;
                 if(drawingTool.SelectedIndex==5 && draggedZone!=null)MoveZoneTo(point);
                 if(rectangleStart.HasValue)SetRectangleDraft(rectangleStart.Value,point);
                 if(draggedVertex>=0 && draggedZone!=null && zones.Contains(draggedZone) && draggedVertex<draggedZone.Points.Length) { draggedZone.Points[draggedVertex]=point;draggedZone.boundsReady=false;var origin=SourceFor(draggedZone);if(origin!=null) { sourceZones.Remove(origin);importedSources.Remove(draggedZone); } }
@@ -1573,8 +1576,8 @@ namespace ScumMiniMap {
                 return;
             }
             using(SaveFileDialog sfd=new SaveFileDialog {
-                Filter="JSON files (*.json)|*.json|TSV files (*.tsv)|*.tsv|All files (*.*)|*.*",
-                Title=Localization.Get("ZeExportTitle"),FileName="zones.json",InitialDirectory=Path.GetDirectoryName(path)
+                Filter="TSV zone files (*.tsv)|*.tsv|All files (*.*)|*.*",
+                Title=Localization.Get("ZeExportTitle"),FileName="zones.tsv",InitialDirectory=Path.GetDirectoryName(path)
             }) {
                 if(sfd.ShowDialog(DialogOwner)==DialogResult.OK) {
                     try {
@@ -1589,7 +1592,7 @@ namespace ScumMiniMap {
         void ImportFile() {
             if(busy)return;
             using(OpenFileDialog ofd=new OpenFileDialog {
-                Filter="Zone files (*.json;*.tsv)|*.json;*.tsv|All files (*.*)|*.*",
+                Filter="Zone files (*.tsv)|*.tsv|All files (*.*)|*.*",
                 Title=Localization.Get("ZeImportTitle"),InitialDirectory=Path.GetDirectoryName(path)
             }) {
                 if(ofd.ShowDialog(DialogOwner)==DialogResult.OK) {
@@ -1699,7 +1702,7 @@ namespace ScumMiniMap {
             if(busy)return;
             if(drawingTool.SelectedIndex==1 || drawingTool.SelectedIndex==2 || drawingTool.SelectedIndex==4) {
                 if(manualDraft.Count<3) { MessageBox.Show(DialogOwner,Localization.Get("ZePointsRequirementWarning"));return; }
-                if(string.IsNullOrWhiteSpace(name.Text) || name.Text.Length>80 || zones.Count>=500) { MessageBox.Show(DialogOwner,Localization.Get("ZeZonesMaxWarning"));return; }
+                if(string.IsNullOrWhiteSpace(name.Text) || name.Text.Length>80 || zones.Count>=ZoneStore.MaxZones) { MessageBox.Show(DialogOwner,Localization.Get("ZeZonesMaxWarning"));return; }
                 string layer=GetSelectedLayer()??"Default";
                 var zone=new MapZone { Name=name.Text.Trim(),Argb=color.ToArgb(),FillArgb=draftFillArgb,Points=manualDraft.ToArray(),Category=ZoneCategory.Custom,Layer=layer };
                 zones.Add(zone);manualDraft.Clear();PopulateLayerCombo(layer);RefreshViews();SetSelectedZoneIndex(zones.Count-1);UpdateInstruction();return;

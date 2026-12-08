@@ -49,7 +49,7 @@ class ThreadingTests {
         DirectPositions host=null,friend=null;
         try {
             var probe=new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback,0);probe.Start();int port=((System.Net.IPEndPoint)probe.LocalEndpoint).Port;probe.Stop();string secret=PrivatePositions.NewKey();
-            host=new DirectPositions(true,"",port,secret,"Synthetic host",false);friend=new DirectPositions(false,"127.0.0.1",port,secret,"Synthetic friend",false);
+            host=new DirectPositions(true,"127.0.0.1",port,secret,"Synthetic host",false);friend=new DirectPositions(false,"127.0.0.1",port,secret,"Synthetic friend",false);
             var group=new RelayMembership { Id=new string('a',32),Key=secret,Owner="",Pending="",Name="",Session=host };((System.Collections.IList)typeof(RelayGroupStore).GetField("groups",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic).GetValue(store)).Add(group);
             var remote=new RelayMembership();remote.Rename("First crew");friend.UpdateMarkers(new[]{new SharedMapMarker { Id=remote.NameStamp,Name=remote.Name,X=0,Y=0 }});Await(()=>host.SnapshotMarkers().Length==1);
             Fast(store.SynchronizeNames,"Remote group-name synchronization returns before protected persistence finishes");Check(entered.Wait(5000),"Asynchronous group-name persistence reached the blocked writer");var old=store.GroupViews.Single();

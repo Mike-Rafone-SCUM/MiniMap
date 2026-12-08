@@ -450,7 +450,9 @@ namespace ScumMiniMap {
 
                 if(!createdNew) {
                     if(zoneFile!=null)return;
+                    Localization.DetectSystemLanguage();
                     if(IsTestBuild) MessageBox.Show("Exit the running SCUM MiniMap from its tray menu before starting this test package.","SCUM MiniMap responsiveness test");
+                    else if(Array.IndexOf(args,"--auto-scum")<0) MessageBox.Show(Localization.Get("AlreadyRunningMsg"),"SCUM MiniMap",MessageBoxButtons.OK,MessageBoxIcon.Information);
                     return;
                 }
 

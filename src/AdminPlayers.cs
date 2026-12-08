@@ -490,7 +490,7 @@ namespace ScumMiniMap {
                 finally { busy=false;if(!form.IsDisposed)updateActions(); }
             };
             choose.Click+=(s,e)=> { try { selectServer(server.Text); }catch(Exception error) { status.Text=error.Message; } };
-            server.SelectionChangeCommitted+=(s,e)=> { try { selectServer(server.Text); }catch(Exception error) { status.Text=error.Message; } };
+            server.SelectionChangeCommitted+=(s,e)=> { try { selectServer((server.SelectedItem as string)??server.Text); }catch(Exception error) { status.Text=error.Message; } };
             server.KeyDown+=(s,e)=> { if(e.KeyCode==Keys.Enter && !busy) { choose.PerformClick();e.Handled=true;e.SuppressKeyPress=true; } };
             import.Click+=async(s,e)=> {
                 SynchronizationContext.SetSynchronizationContext(uiContext);
@@ -507,6 +507,7 @@ namespace ScumMiniMap {
             };
             refresh.Click+=async(s,e)=> {
                 SynchronizationContext.SetSynchronizationContext(uiContext);
+                if(busy)return;
                 string scope=adminPlayerServer;busy=true;updateActions();status.Text=Localization.Get("PlayersRefreshing");
                 try {
                     SpawnBatchResult response=await RunAdminCommands(new List<string> { "#ListPlayers true" },form,null,false,true);
@@ -525,6 +526,7 @@ namespace ScumMiniMap {
             Func<bool,Task> teleport=async bring=> {
                 SynchronizationContext.SetSynchronizationContext(uiContext);
                 if(busy || list.SelectedItems.Count!=1)return;var player=(AdminPlayer)list.SelectedItems[0].Tag;
+                if(bring && !diagnosticMode && MessageBox.Show(form,Localization.T("ConfirmTeleportHere",player.Name),Localization.Get("PlayersHere"),MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
                 busy=true;updateActions();
                 try { bool sent=await RunAdminCommand(bring?player.TeleportHere:player.TeleportTo,form);if(!form.IsDisposed)status.Text=Localization.Get(sent?"PlayersTeleportSent":"PlayersTeleportStopped"); }
                 finally { busy=false;if(!closing && !form.IsDisposed) { updateActions();RestoreAdminTool(form,Native.AdminGameWindow()); } }
@@ -533,6 +535,7 @@ namespace ScumMiniMap {
             profile.Click+=(s,e)=> { if(busy || list.SelectedItems.Count!=1)return;try { ShowAdminProfile((AdminPlayer)list.SelectedItems[0].Tag); }catch(Exception error) { status.Text=error.Message; } };
             vehicles.Click+=async(s,e)=> {
                 SynchronizationContext.SetSynchronizationContext(uiContext);
+                if(busy)return;
                 string scope=adminPlayerServer;busy=true;updateActions();status.Text=Localization.Get("ProfileRefreshingVehicles");
                 try {
                     SpawnBatchResult response=await RunAdminCommands(new List<string> { "#ListSpawnedVehicles true" },form,null,false,false,true);

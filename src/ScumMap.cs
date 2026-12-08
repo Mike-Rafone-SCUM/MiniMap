@@ -310,10 +310,8 @@ namespace ScumMiniMap {
             ScumMapHabitat best=null; float area=float.MaxValue;
             foreach(ScumMapHabitat h in Habitats) {
                 if(!IsHabitatEnabled(h)) continue;
-                using(GraphicsPath p=h.CreatePath()) {
-                    RectangleF bounds=p.GetBounds(); float size=bounds.Width*bounds.Height;
-                    if(size<area && bounds.Contains(point) && h.Contains(point)) { best=h; area=size; }
-                }
+                float size=(h.MaxX-h.MinX)*(h.MaxY-h.MinY);
+                if(size<area && h.Contains(point)) { best=h; area=size; }
             }
             return best;
         }
